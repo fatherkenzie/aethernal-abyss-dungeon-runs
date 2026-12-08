@@ -2,7 +2,7 @@
 
    Type uses five styles, all regular weight, no italics:
      display   Marcellus 40–56px   the title
-     heading   Marcellus 21px      dungeon picks, dates, group and section titles
+     heading   Marcellus 21px      raid names, dates, section titles
      label     Marcellus 17px      names, buttons, choices
      body      Alegreya Sans 17px  running text
      small     Alegreya Sans 14px  meta, status, notes
@@ -41,6 +41,10 @@
   --ember: #f0a993;                     /* the skull's warm edge: notices and changes */
   --ok: #7fdcbf;                        /* you're in, ready, synced */
   --danger: #ff8d8d;
+  /* sign-up statuses: in is --ok, late is --ember */
+  --tentative: #e8d58c;                 /* pale gold: maybe */
+  --bench: #b4bfdc;                     /* steel: waiting in reserve */
+  --absent: #ff9b9b;                    /* can't make it */
   --title: #f3f0ff;
   --ink: #e9e6fb;
   --ink-2: #bdb6dc;
@@ -414,13 +418,9 @@ h3 {
   color: var(--ember);
 }
 
-.pick-name.is-empty {
-  color: var(--ink-2);
-}
-
-.pick-name.is-placeholder {
+.pick-meta.is-placeholder {
   justify-self: start;
-  width: 9em;
+  width: 6em;
   max-width: 100%;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.07);
@@ -494,7 +494,50 @@ h3 {
   height: 15px;
 }
 
-/* an officer moved the run or changed its start time */
+.flag.is-late {
+  color: var(--ember);
+}
+
+.flag.is-tentative {
+  color: var(--tentative);
+}
+
+.flag.is-bench {
+  color: var(--bench);
+}
+
+.flag.is-absent {
+  color: var(--absent);
+}
+
+/* tanks, healers and DPS against the raid's targets */
+.comp {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.comp-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--f-small);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.comp-item .ico {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+}
+
+.comp-item.is-met,
+.comp-item.is-met .ico {
+  color: var(--ok);
+}
+
+/* an officer moved the raid or changed its start time */
 .flag.is-change {
   align-items: flex-start;
   color: var(--ember);
@@ -613,6 +656,10 @@ h3 {
   color: var(--ember);
 }
 
+.board-error.is-update {
+  color: var(--ember);
+}
+
 .panel-grid {
   display: grid;
   gap: 26px;
@@ -654,6 +701,22 @@ h3 {
 
 .card-line.is-in .ico {
   color: var(--ok);
+}
+
+.card-line.is-late .ico {
+  color: var(--ember);
+}
+
+.card-line.is-tentative .ico {
+  color: var(--tentative);
+}
+
+.card-line.is-bench .ico {
+  color: var(--bench);
+}
+
+.card-line.is-absent .ico {
+  color: var(--absent);
 }
 
 .card .btn {
@@ -710,37 +773,39 @@ h3 {
   margin-top: 6px;
 }
 
-/* groups */
-.groups {
+/* the line-up: tanks and healers against their spots, DPS split into melee and ranged */
+.lineup {
   display: grid;
-  gap: 26px;
+  gap: 18px;
+  align-content: start;
 }
 
-.group-head,
-.prefs-title {
+.lineup-head,
+.role-head,
+.others-title {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--rule);
 }
 
-.group-head {
+.lineup-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
 }
 
-.group-title,
-.prefs-title {
+.lineup-title,
+.others-title {
   font: var(--f-heading);
   color: var(--ink);
 }
 
-.group-count {
+.lineup-count {
   font: var(--f-small);
   color: var(--ink-2);
 }
 
-.group-needs {
+.lineup-needs {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -748,17 +813,70 @@ h3 {
   font: var(--f-small);
 }
 
-.group-needs .ico {
+.lineup-needs .ico {
   width: 15px;
   height: 15px;
 }
 
-.group-needs.is-needs {
+.lineup-needs.is-needs,
+.lineup-needs.is-over {
   color: var(--ember);
 }
 
-.group-needs.is-ready {
+.lineup-needs.is-ready {
   color: var(--ok);
+}
+
+.roles {
+  display: grid;
+  gap: 20px 28px;
+}
+
+.role-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.role-title {
+  font: var(--f-label);
+  color: var(--ink);
+}
+
+.role-count {
+  font: var(--f-small);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dps-open {
+  margin-top: -10px;
+}
+
+/* bench, tentative and can't make it */
+.others {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.others-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: var(--f-label);
+  color: var(--ink-2);
+}
+
+.others-n {
+  font: var(--f-small);
+  color: var(--ink-3);
+}
+
+.others-note {
+  font: var(--f-small);
+  color: var(--ink-2);
 }
 
 .roster {
@@ -808,12 +926,33 @@ h3 {
   color: var(--ink);
 }
 
-.you {
+.you,
+.status-tag {
   padding: 0 7px;
   border: 1px solid rgba(127, 220, 191, 0.55);
   border-radius: 9px;
   font: var(--f-small);
   color: var(--ok);
+}
+
+.status-tag.is-late {
+  border-color: rgba(240, 169, 147, 0.55);
+  color: var(--ember);
+}
+
+.status-tag.is-tentative {
+  border-color: rgba(232, 213, 140, 0.5);
+  color: var(--tentative);
+}
+
+.status-tag.is-bench {
+  border-color: rgba(180, 191, 220, 0.5);
+  color: var(--bench);
+}
+
+.status-tag.is-absent {
+  border-color: rgba(255, 155, 155, 0.5);
+  color: var(--absent);
 }
 
 .member.is-empty .member-main {
@@ -861,83 +1000,6 @@ h3 {
   width: 18px;
   height: 18px;
   color: var(--arcane-hi);
-}
-
-/* dungeon preference */
-.prefs {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-}
-
-.tally {
-  display: grid;
-  gap: 11px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.tally li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "name n"
-    "bar bar";
-  gap: 4px 10px;
-}
-
-.tally-name {
-  grid-area: name;
-}
-
-.tally-n {
-  grid-area: n;
-  text-align: right;
-}
-
-.tally-bar {
-  grid-area: bar;
-  height: 6px;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--well);
-}
-
-.tally-bar > span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #2c4496, var(--arcane));
-}
-
-.tally li.is-lead .tally-name,
-.tally li.is-lead .tally-n {
-  color: var(--arcane-hi);
-}
-
-/* the leading dungeon glows like the river */
-.tally li.is-lead .tally-bar > span {
-  background: linear-gradient(90deg, var(--arcane), #b4ccff);
-}
-
-.prefs-note {
-  display: flex;
-  gap: 8px;
-  font: var(--f-small);
-  color: var(--ink-2);
-}
-
-.prefs-note .ico {
-  width: 15px;
-  height: 15px;
-  margin-top: 2px;
-  color: var(--ember);
-}
-
-.prefs-note b {
-  font-weight: inherit;
-  color: var(--title);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1398,8 +1460,7 @@ legend.field-label {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 16px -6px color-mix(in srgb, var(--c) 60%, transparent);
 }
 
-.spec-grid,
-.dungeon-grid {
+.spec-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
@@ -1425,29 +1486,50 @@ legend.field-label {
   color: var(--ink-2);
 }
 
-/* multi-select: a box that fills when picked */
-.box {
+/* status: each choice wears its own colour */
+.status-grid {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 6px;
+}
+
+.chip-status {
+  --s: var(--ok);
+}
+
+.chip-status.is-late {
+  --s: var(--ember);
+}
+
+.chip-status.is-tentative {
+  --s: var(--tentative);
+}
+
+.chip-status.is-bench {
+  --s: var(--bench);
+}
+
+.chip-status.is-absent {
+  --s: var(--absent);
+}
+
+.status-dot {
   flex: none;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--edge-strong);
-  border-radius: 5px;
-  background: var(--well);
-  color: transparent;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--s);
+  border-radius: 50%;
 }
 
-.box .ico {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.4;
+.chip-status input:checked + .chip-face {
+  border-color: var(--s);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s) 18%, transparent), color-mix(in srgb, var(--s) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s) 40%, transparent), 0 0 16px -6px color-mix(in srgb, var(--s) 60%, transparent);
 }
 
-.chip-dungeon input:checked + .chip-face .box {
-  border-color: var(--arcane-hi);
-  background: var(--arcane);
-  color: #ffffff;
+.chip-status input:checked + .chip-face .status-dot {
+  background: var(--s);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--s) 70%, transparent);
 }
 
 .nights-week + .nights-week {
@@ -1462,19 +1544,19 @@ legend.field-label {
 
 .nights-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
 .chip-night .chip-face {
   position: relative;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0;
-  padding: 6px 2px 5px;
-  text-align: center;
+  padding: 7px 30px 7px 12px;
 }
 
-.n-dow,
+.n-day,
 .n-note {
   font: var(--f-small);
   color: var(--ink-2);
@@ -1484,21 +1566,17 @@ legend.field-label {
   color: var(--ok);
 }
 
-.n-dom {
-  font: var(--f-heading);
-}
-
 .n-check {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 14px;
-  height: 14px;
+  top: 8px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
   color: var(--arcane-hi);
   opacity: 0;
 }
 
-.chip-night input:checked + .chip-face .n-dom {
+.chip-night input:checked + .chip-face .n-raid {
   color: var(--arcane-hi);
 }
 
@@ -1518,8 +1596,18 @@ legend.field-label {
 }
 
 /* ------------------------------------------------------------------ */
-/* Wider screens: the week becomes a five-column calendar               */
+/* Wider screens: the week becomes a calendar, one column per raid      */
 /* ------------------------------------------------------------------ */
+
+@media (min-width: 620px) {
+  .roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dps-open {
+    grid-column: 1 / -1;
+  }
+}
 
 @media (min-width: 720px) {
   .page {
@@ -1571,6 +1659,27 @@ legend.field-label {
     padding-top: 0;
   }
 
+  /* two or three raids a week: wide tiles read across, like the phone layout */
+  .nights.is-few .night-head {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "date pick when chev"
+      "date line line line";
+    padding: 18px 20px 20px;
+  }
+
+  .nights.is-few .date {
+    display: grid;
+    justify-items: center;
+    margin-right: 16px;
+    padding: 5px 8px 6px;
+  }
+
+  .nights.is-few .when {
+    margin-left: 12px;
+    padding-top: 4px;
+  }
+
   /* the open night is lit from below, like the river */
   .night.is-selected {
     background: linear-gradient(180deg, rgba(87, 130, 222, 0.2), rgba(87, 130, 222, 0.05) 75%);
@@ -1588,13 +1697,13 @@ legend.field-label {
     background: linear-gradient(180deg, rgba(87, 130, 222, 0.07), transparent 160px);
   }
 
-  /* groups on the left; the action card and preferences on the right */
+  /* the line-up on the left; the action card and everyone else on the right */
   .panel-grid {
     grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
     grid-template-rows: auto 1fr;
     grid-template-areas:
-      "groups card"
-      "groups prefs";
+      "lineup card"
+      "lineup others";
     align-items: start;
     column-gap: 40px;
     row-gap: 28px;
@@ -1604,19 +1713,12 @@ legend.field-label {
     grid-area: card;
   }
 
-  .groups {
-    grid-area: groups;
+  .lineup {
+    grid-area: lineup;
   }
 
-  .prefs {
-    grid-area: prefs;
-  }
-}
-
-@media (min-width: 1120px) {
-  .groups.is-multi {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 30px 32px;
+  .others {
+    grid-area: others;
   }
 }
 

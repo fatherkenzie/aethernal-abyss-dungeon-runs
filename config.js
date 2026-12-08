@@ -7,34 +7,20 @@ window.BOARD_CONFIG = {
   apiUrl: "https://script.google.com/macros/s/AKfycbyyRyDdoN3MSjWGFVCVAKkFhKAggTuESbCFN5hQ8bMSBxumnSqqFV8Ln9NRDuWhdh6XTQ/exec",
 
   title: "Explore the Abyss",
-  tagline: "Daily endgame dungeon runs, Monday to Friday at 21:00 server time.",
+  tagline: "Weekly raids: Barrow Deeps on Fridays and Hyjal Summit on Sundays, both at 20:00 server time.",
 
   // Shown before the sheet answers. After that the sheet's own settings (top of Code.gs) win,
-  // so change start time or run days there.
+  // so change raids, sizes and the start time there.
   timeZone: "Europe/Berlin",
-  startTime: "21:00",
-  days: [1, 2, 3, 4, 5], // 1 = Monday ... 7 = Sunday
-
-  // One party. Once a slot type is full, the next person in that role starts another group.
-  party: { tank: 1, healer: 1, dps: 3 },
+  startTime: "20:00",
+  // day: 1 = Monday ... 7 = Sunday. tanks, healers and dps are the spots each raid aims to fill.
+  raids: [
+    { day: 5, name: "Barrow Deeps", size: 10, tanks: 2, healers: 3, dps: 5 },
+    { day: 7, name: "Hyjal Summit", size: 20, tanks: 3, healers: 5, dps: 12 }
+  ],
 
   // How often an open board checks for new sign-ups.
   refreshSeconds: 45,
-
-  // Dungeon preference options. "id" is what the sheet stores, so keep ids stable once people
-  // have signed up. "short" is used where space is tight.
-  dungeons: [
-    { id: "brd", name: "Blackrock Depths", short: "BRD" },
-    { id: "lbrs", name: "Lower Blackrock Spire", short: "LBRS" },
-    { id: "bmh", name: "Blackmaw Hold", short: "Blackmaw" },
-    { id: "dme", name: "Dire Maul East", short: "DM East" },
-    { id: "dmw", name: "Dire Maul West", short: "DM West" },
-    { id: "dmn", name: "Dire Maul North", short: "DM North" },
-    { id: "scholo", name: "Scholomance", short: "Scholo" },
-    { id: "strat-live", name: "Stratholme Live", short: "Strat Live" },
-    { id: "strat-ud", name: "Stratholme Undead", short: "Strat UD" },
-    { id: "terrace", name: "Shaper's Terrace", short: "Terrace" }
-  ],
 
   // Class colours follow the game. Shaman blue is lifted a little from #0070DD so names stay
   // readable on the dark background. Roles: tank, healer, melee, ranged.
@@ -51,7 +37,7 @@ window.BOARD_CONFIG = {
       specs: [["Discipline", "healer"], ["Holy", "healer"], ["Shadow", "ranged"]] },
     { id: "rogue", name: "Rogue", color: "#FFF468",
       specs: [["Assassination", "melee"], ["Combat", "melee"], ["Subtlety", "melee"]] },
-    { id: "shaman", name: "Shaman", color: "#2E8AE6",
+    { id: "shaman", name: "Shaman", color: "#3794EC",
       specs: [["Elemental", "ranged"], ["Enhancement", "melee"], ["Restoration", "healer"]] },
     { id: "warlock", name: "Warlock", color: "#8788EE",
       specs: [["Affliction", "ranged"], ["Demonology", "ranged"], ["Destruction", "ranged"]] },

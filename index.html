@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Explore the Abyss sign-ups</title>
-  <meta name="description" content="Sign up for the guild's daily endgame dungeon runs, Monday to Friday at 21:00.">
-  <meta property="og:title" content="Explore the Abyss sign-ups">
-  <meta property="og:description" content="Daily endgame dungeon runs, Monday to Friday at 21:00. Pick your nights and the dungeons you'd like to run.">
+  <title>Explore the Abyss raid sign-ups</title>
+  <meta name="description" content="Sign up for the guild's weekly raids: Barrow Deeps on Fridays and Hyjal Summit on Sundays, at 20:00.">
+  <meta property="og:title" content="Explore the Abyss raid sign-ups">
+  <meta property="og:description" content="Barrow Deeps on Fridays, Hyjal Summit on Sundays, both at 20:00 server time. Sign up, or let the officers know you'll be late.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0a0a18">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%230a0a18'/%3E%3Cpath d='M12 3.5l6.5 2.4v5c0 4.1-2.7 7.7-6.5 9.1-3.8-1.4-6.5-5-6.5-9.1v-5z' fill='none' stroke='%238fb2ff' stroke-width='1.8'/%3E%3C/svg%3E">
@@ -37,7 +37,7 @@
     <header class="masthead">
       <div class="masthead-text">
         <h1 class="title" id="title">Explore the Abyss</h1>
-        <p class="tagline" id="tagline">Daily endgame dungeon runs, Monday to Friday at 21:00 server time.</p>
+        <p class="tagline" id="tagline">Weekly raids: Barrow Deeps on Fridays and Hyjal Summit on Sundays, both at 20:00 server time.</p>
       </div>
       <div class="toolbar">
         <div class="weeks" id="weeks" role="group" aria-label="Choose a week"></div>
@@ -86,20 +86,19 @@
         </fieldset>
 
         <fieldset class="field" id="nights-field">
-          <legend class="field-label">Nights</legend>
+          <legend class="field-label">Raids</legend>
           <div id="f-nights"></div>
           <p class="field-error" id="e-nights" hidden></p>
         </fieldset>
 
-        <fieldset class="field" aria-describedby="h-dungeons">
-          <legend class="field-label">Dungeon preference</legend>
-          <p class="field-hint" id="h-dungeons">Pick as many as you like. Leave it empty if any dungeon is fine.</p>
-          <div class="dungeon-grid" id="f-dungeons"></div>
+        <fieldset class="field">
+          <legend class="field-label">Status</legend>
+          <div class="status-grid" id="f-status"></div>
         </fieldset>
 
         <div class="field">
           <label class="field-label" for="f-note">Note <span class="optional">(optional)</span></label>
-          <input class="input" id="f-note" maxlength="80" autocomplete="off" placeholder="e.g. Can stay about an hour">
+          <input class="input" id="f-note" maxlength="80" autocomplete="off" placeholder="e.g. Online around 20:15">
           <p class="counter" id="c-note" aria-live="polite">0 / 80</p>
         </div>
       </div>
