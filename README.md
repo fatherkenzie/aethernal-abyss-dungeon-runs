@@ -1,9 +1,17 @@
-# Explore the Abyss: dungeon sign-up board
+# Explore the Abyss: raid sign-up board
 
-A sign-up board for the guild's daily endgame runs: Monday to Friday, 21:00 server time.
-Each night shows how many people are going and the dungeon most of them prefer. Tap a night to see
-its groups (tank, healer, 3 DPS each) and sign up. Officers can move any run to another day or
-time from the Google Sheet, and the board follows.
+A sign-up board for the guild's weekly raids, both at 20:00 server time:
+
+| Night | Raid | Size | Tanks | Healers | DPS |
+|---|---|---|---|---|---|
+| Friday | Barrow Deeps | 10 | 2 | 3 | 5 |
+| Sunday | Hyjal Summit | 20 | 3 | 5 | 12 |
+
+Each raid shows its line-up by role (tanks, healers, melee DPS, ranged DPS) against those targets,
+and, apart from it, who's on the bench, tentative or can't make it. People sign up with a status:
+**I'm in**, **Late**, **Tentative**, **Bench** or **Can't make it**. Officers arrange the roster by
+dragging names around in the Google Sheet, and can move a raid, change its time or swap it for the
+other raid from there too. The board follows within a minute.
 
 - **The site** (`index.html`, `styles.css`, `app.js`, `config.js`, `fonts/`, `img/`) runs on GitHub Pages.
 - **The sign-ups** live in a Google Sheet you own. A small script (`apps-script/Code.gs`) inside the
@@ -25,7 +33,7 @@ sign-ups that are saved only in your own browser.
 4. In the toolbar, pick the function **setup** and press **Run**.
    Google asks for permission the first time: **Review permissions** → choose your account →
    **Advanced** → **Go to … (unsafe)** → **Allow**. ("Unsafe" only means Google hasn't reviewed
-   your own script.) This creates the **Overview**, **Signups**, **Schedule** and **Archive** tabs.
+   your own script.) This creates the **Roster**, **Signups**, **Schedule** and **Archive** tabs.
 5. Click **Deploy → New deployment**. Click the gear next to "Select type" and choose **Web app**.
    - Execute as: **Me**
    - Who has access: **Anyone**
@@ -37,8 +45,8 @@ starts with `{"ok":true`.
 ### 2. Put the site on GitHub Pages
 
 1. Create a new **public** repository on GitHub, e.g. `abyss-board`. Free Pages needs a public repo.
-2. **Add file → Upload files**, then drag in everything from this folder (including the `fonts`
-   and `apps-script` folders). Commit.
+2. **Add file → Upload files**, then drag in everything from this folder (including the `fonts`,
+   `img` and `apps-script` folders). Commit.
 3. Open `config.js` in the repo, click the pencil to edit, paste your Web app URL between the quotes
    of `apiUrl`, and commit.
 4. **Settings → Pages** → Source: **Deploy from a branch** → Branch: **main**, folder **/ (root)** →
@@ -52,62 +60,83 @@ starts with `{"ok":true`.
 
 | Tab | What it's for |
 |---|---|
-| **Overview** | Reading. Upcoming runs, this week and next, laid out like the board: a band per week, a heading per run (time, headcount, top pick, notes), then each group with its tank, healer and DPS. Don't edit it: it's redrawn after every sign-up, after every change you make in Signups or Schedule, and whenever the Sheet is opened. |
-| **Signups** | The data, one row per character per run. Fix, edit or delete rows here. Technical columns (ID, timestamps, device) are hidden, Class and Role have dropdowns, and the header has a filter. |
-| **Schedule** | One row per run, this week and next: move a run, lock in its dungeon, add a message (see below). |
+| **Roster** | Arranging the raids. Every raid of this week and next, in columns: **Tanks**, **Healers**, **Melee DPS**, **Ranged DPS**, then **Bench**, **Tentative** and **Can't make it**. Drag names between columns to move people (see below). |
+| **Signups** | The data, one row per character per raid. Fix, edit or delete rows here. Technical columns (ID, timestamps, device) are hidden, Class, Role and Status have dropdowns, and the header has a filter. |
+| **Schedule** | One row per raid, this week and next: move a raid, change its time, swap it for the other raid, add a message (see below). |
 | **Archive** | Past weeks. Every Monday, last week's sign-ups move here on their own, so Signups stays short. |
+| **Dungeon archive** | Only in a Sheet that ran the dungeon nights before: those sign-ups, kept as they were. |
 
-The **Sign-up board** menu (next to Help) has **Refresh overview**, in case it ever looks out of
+The **Sign-up board** menu (next to Help) has **Refresh roster**, in case it ever looks out of
 date, and **Tidy up the tabs**, which reapplies the layout if something got messed up.
 
-**Fix or remove anyone's sign-up.** Edit or delete their row in **Signups**. The board picks it up
-on its next refresh (within 45 seconds, or right away with the refresh button).
+### Arrange the roster: drag names in the Roster tab
 
-**Move a run, or change its start time.** In **Schedule**, every run of this week and next already
-has a row. Change its **Date** (double-click for a calendar) or its **Time**:
+Each raid has a header with its headcount and what it still needs ("8 of 10 in. Needs a healer and
+1 DPS."), then its columns. Open tank and healer spots are tinted. Names are in class colours, late
+players are in italics with "(late)", and hovering a name shows its spec, status, note and when they
+signed up.
 
-| Run        | Date            | Time  | Dungeon     | Message                                      |
-|------------|-----------------|-------|-------------|----------------------------------------------|
-| 2026-11-26 | Sat 28 Nov 2026 | 20:00 |             | Thursday clashes with the realm maintenance. |
-| 2026-11-27 | Fri 27 Nov 2026 | 21:00 | Scholomance | Bring your keys                              |
+- **Drag a name into Tanks, Healers, Melee DPS or Ranged DPS**, and that player is in the raid in
+  that role.
+- **Drag a name into Bench, Tentative or Can't make it**, and that's their status now. Their role
+  stays as it was, so dragging them back puts them where they were.
+- **Late players stay late** when you move them between roles. Delete "(late)" from the cell to mark
+  someone on time, or type it after a name to mark them late.
+- **Type a name into an empty cell** to add someone who told you in Discord. Someone who's already
+  signed up for another raid brings their class and spec along. For someone new, add the class:
+  `Leafa Druid`. Dragging a name into another raid's block adds them there too.
+- **The order is yours.** Names stay in the cells you put them in; new sign-ups take the first free
+  cell of their column.
+- **Clearing a cell doesn't remove anyone.** To take someone off, delete their row in **Signups**,
+  or drag them into Can't make it so everyone knows.
+- Everyone who's in shows, even past the raid size: the header then says "13 in for 10 spots. Move
+  the extras to Bench." Who sits out is up to the officers.
 
-- Everyone signed up for that run moves with it. Nothing in Signups changes, because sign-ups are
-  linked to the run, not to a date.
-- A note in the corner confirms each change ("Thursday 26 November's run is now on Saturday 28
-  November at 20:00…"), or says what it couldn't read.
-- The board shows the new day and time within a minute, marked "Moved from Thu 26" or "Starts
-  20:00", with a line at the top of the run's details. The Overview says "Moved from Thu 26 Nov."
-- Sign-ups close at the run's new start time. Time is server time, typed like `20:00`, `20.30` or
+The board shows each move within a minute. If two officers drag at the very same moment, one move
+can snap back; drag it again.
+
+### Move a raid, change its time, or swap it
+
+In **Schedule**, every raid of this week and next already has a row:
+
+| Run        | Date            | Time  | Raid         | Message                                   |
+|------------|-----------------|-------|--------------|-------------------------------------------|
+| 2026-12-11 | Fri 11 Dec 2026 | 20:00 | Barrow Deeps | Summons from 19:45. Bring flasks and food. |
+| 2026-12-13 | Sat 12 Dec 2026 | 19:30 | Hyjal Summit | Moved to Saturday for the realm event.    |
+| 2026-12-18 | Fri 18 Dec 2026 | 20:00 | Hyjal Summit | Hyjal twice this week.                    |
+
+- **Date** (double-click for a calendar) and **Time** move the raid. Everyone signed up moves with
+  it, and sign-ups close at the new start time. Time is server time, typed like `20:00`, `20.30` or
   `8pm`.
-- To undo, delete the row: the run goes back to its regular night and 21:00, and gets a fresh row
+- **Raid** swaps which raid runs that night, for that week only. Its size and role targets follow.
+- **Message** appears at the top of that raid, on the board and in the Roster.
+- A note in the corner confirms each change ("Hyjal Summit (Sunday 13 December) is now on Saturday
+  12 December at 19:30…"), or says what it couldn't read.
+- To undo, delete the row: the raid goes back to its regular night and time, and gets a fresh row
   on the next sign-up or when the Sheet is next opened.
-- Leave **Run** as it is. It's the run's regular night, and it's what links the sign-ups.
-- A run moved more than two weeks ahead leaves the board until its week comes up.
+- Leave **Run** as it is. It's the raid's regular night, and it's what links the sign-ups.
+- **An extra raid:** add a row with its date in **Run** (and **Date**, or leave Date empty) and pick
+  the **Raid**. It's open for sign-ups like any other.
+- A raid moved more than two weeks ahead leaves the board until its week comes up.
 
-**Lock in a dungeon or post a note.** Use the same row: **Dungeon** overrides the preferences (use the
-name as it appears on the board), and **Message** appears at the top of that run, on the board and in
-the Overview. Nothing here closes a run: every upcoming run stays open for sign-ups.
-
-**Add someone by hand.** Type a row into **Signups** with Night (the run's regular night, as in the
-Schedule's Run column), Character, Class, Spec and Role.
-Dungeons takes names separated by commas, such as `Scholomance, Blackrock Depths`, or stays empty
-for "any". Nobody can edit that row from the board, only from the Sheet.
+**Fix or remove anyone's sign-up** in **Signups**: edit the row, or delete it. **Add someone by
+hand** there too: Night (the raid's regular night, as in the Schedule's Run column), Character,
+Class, Spec, Role and Status. Nobody can edit a row added by hand from the board, only from the Sheet.
 
 ### How the board behaves
 
-- Every upcoming run is open, this week and next, and people can sign up for several at once.
-  A run closes when it starts, at 21:00 server time (Europe/Berlin) unless the Schedule says
+- Every upcoming raid is open, this week and next, and people can sign up for several at once.
+  A raid closes when it starts, at 20:00 server time (Europe/Berlin) unless the Schedule says
   otherwise. The Sheet enforces this too, so a wrong phone clock can't get around it.
-- There's no cap. Groups fill by role in sign-up order: 1 tank, 1 healer, 3 DPS. When a role is full,
-  the next person in that role starts the next group, so 3, 4 or more groups form on their own.
-  If someone un-signs, everyone behind them moves up.
-- Tapping an open slot (say, "Open healer slot") opens the sign-up with only that role's specs.
-- The same character can't be on one night twice. The same name with another class is fine, for alts.
-- Only the browser that made a sign-up can edit or un-sign it. If someone switches phones or clears
-  their browser, fix their row in the Sheet.
-- Each sign-up can list several preferred dungeons, or none for "any". Every pick counts once, the
-  night shows the dungeon with the most picks, and ties are shown as ties.
-- Links like `…/abyss-board/#2026-11-27` open that run directly, even after it has been moved.
+- **I'm in** and **Late** count toward the raid. **Tentative**, **Bench** and **Can't make it** are
+  listed under "Not in the line-up", so officers know where everyone stands. People change their
+  own status later with **Change** on their sign-up.
+- Tapping an open spot ("Open healer spot", or "3 open DPS spots") opens the sign-up with only that
+  role's specs.
+- The same character can't be on one raid twice. The same name with another class is fine, for alts.
+- Only the browser that made a sign-up can change or un-sign it. If someone switches phones or
+  clears their browser, fix their row in the Sheet.
+- Links like `…/abyss-board/#2026-12-11` open that raid directly, even after it has been moved.
   Handy for Discord.
 - People in other time zones also see the start time in their own time.
 
@@ -118,19 +147,20 @@ for "any". Nobody can edit that row from the board, only from the Sheet.
 | What | Where |
 |---|---|
 | Title and tagline | `config.js` |
-| Background art | `img/abyss-wide.webp` for landscape screens and `img/abyss-tall.webp` for phones (a crop centred on the giant). Replace them with files of the same names, or change the paths in `styles.css` (`body::before`). |
-| Colours | `styles.css` → `:root`: the glass, the arcane blue for everything you can press, ember for notices, mint for "you're in" |
-| Dungeon list | `config.js` → `dungeons`. The Sheet stores the names, so rename a dungeon only when nobody has an upcoming sign-up for it. |
+| Raids: nights, names, sizes and role targets | `apps-script/Code.gs` → `SETTINGS.raids`, and the same list in `config.js` → `raids` (shown before the Sheet answers) |
+| Start time, time zone, Roster title | `apps-script/Code.gs` → `SETTINGS` (and `startTime`, `timeZone` in `config.js`) |
 | Classes, specs, colours | `config.js` → `classes` |
-| Party size | `config.js` → `party` (and `SETTINGS.party` in `Code.gs`, for the Overview) |
-| Start time, run days, time zone, Overview title | `apps-script/Code.gs` → `SETTINGS` (and the same values in `config.js`) |
+| Background art | `img/abyss-wide.webp` for landscape screens and `img/abyss-tall.webp` for phones (a crop centred on the giant). Replace them with files of the same names, or change the paths in `styles.css` (`body::before`). |
+| Colours | `styles.css` → `:root`: the glass, the arcane blue for everything you can press, ember for notices and late, mint for "you're in", and a colour per status |
 
 **Updating the script.** When `Code.gs` changes, in Apps Script:
 1. Replace the code with the new `Code.gs` and save.
 2. Run **setup** once: in the editor, or in the Sheet with **Sign-up board → Tidy up the tabs**.
-   It restyles the tabs and builds the Overview; your sign-ups stay as they are. Coming from an
-   older version, it also turns the Nights tab into the Schedule, keeping your notes. (Simply
-   reopening the Sheet does that part too.)
+   It restyles the tabs and builds the Roster; your sign-ups stay as they are.
+   Coming from the dungeon version, it also moves the Sheet over to raids: the dungeon sign-ups and
+   the old Archive go to a **Dungeon archive** tab, Signups gets its Status column, the Schedule
+   starts over with the raid nights, and the Roster replaces the Overview. (Reopening the Sheet, or
+   the board's next refresh, does that part too.)
 3. **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy**.
    The URL stays the same. Without a new version, the board keeps using the old script.
 
@@ -138,9 +168,11 @@ for "any". Nobody can edit that row from the board, only from the Sheet.
 
 - **"Can't reach the guild sheet."** Check that `apiUrl` ends in `/exec`, that the deployment is a
   **Web app** with access set to **Anyone**, and that the `?action=list` check above works.
+- **The board says the sheet "still runs the dungeon version of its script".** The new `Code.gs`
+  isn't live yet: follow **Updating the script** above, including the new version.
 - **A change to `Code.gs` doesn't show up.** Make a new version (see above).
-- **The Overview looks out of date.** Use **Sign-up board → Refresh overview**. If the menu is
-  missing, reload the Sheet: it's added when the Sheet opens.
+- **The Roster looks out of date.** Use **Sign-up board → Refresh roster**. If the menu is missing,
+  reload the Sheet: it's added when the Sheet opens.
 - **Anyone with the link can sign up**, the same as with a Discord post. If someone spams it,
   delete the rows in the Sheet. To start over with a fresh link, make a new deployment and
   update `config.js`.
