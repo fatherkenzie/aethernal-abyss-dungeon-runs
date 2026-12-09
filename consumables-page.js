@@ -187,11 +187,25 @@
     return null;
   }
 
+  // "+30 Strength; doesn't stack with the Grizzly": the part about what it doesn't stack with gets a
+  // line of its own, so nobody drinks two buffs where only one counts.
+  const NO_STACK = /\b(doesn[’']?t|does not|don[’']?t|do not|won[’']?t|will not|can[’']?t|cannot)\s+stack\b/i;
+
+  function effectHtml(text) {
+    const parts = String(text || '').split(/\s*;\s*/).filter(Boolean);
+    const warn = parts.filter(function (p) { return NO_STACK.test(p); });
+    const rest = parts.filter(function (p) { return !NO_STACK.test(p); });
+    return (rest.length ? '<span class="cons-effect">' + esc(rest.join('; ')) + '</span>' : '') +
+      warn.map(function (p) {
+        return '<span class="cons-warn">' + icon('i-alert') + '<span>' + esc(p.charAt(0).toUpperCase() + p.slice(1)) + '</span></span>';
+      }).join('');
+  }
+
   function consItem(name, it, optional) {
     return '<span class="cons-item"><span class="cons-name">' + esc(it ? it[0] : name) +
       (it && it[3] === 'new' ? ' <span class="new-tag">New<span class="vh"> in Forever</span></span>' : '') +
       (optional ? ' <span class="opt-tag">Optional</span>' : '') + '</span>' +
-      (it && it[1] ? '<span class="cons-effect">' + esc(it[1]) + '</span>' : '') + '</span>';
+      (it && it[1] ? effectHtml(it[1]) : '') + '</span>';
   }
 
   /**
