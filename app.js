@@ -841,7 +841,18 @@
       dpsOpen = '<ul class="roster dps-open">' + openSlotRow(n, 'dps', 0, k === 1 ? '1 open DPS spot' : k + ' open DPS spots') + '</ul>';
     }
     return '<div class="lineup">' + head + '<div class="roles">' + ROLES.map(function (r) { return roleHtml(n, r); }).join('') +
-      dpsOpen + '</div></div>';
+      dpsOpen + '</div>' + shareRow(n) + '</div>';
+  }
+
+  /** Under the line-up: post it elsewhere, as an image or as text for Discord. */
+  function shareRow(n) {
+    if (state.legacy) return '';
+    const files = canShareFiles();
+    return '<div class="share-row">' +
+      '<button class="link-btn" type="button" data-action="share-image" data-key="' + n.key + '" data-focus="share-image-' + n.key + '">' +
+      icon(files ? 'i-share' : 'i-download') + (files ? 'Share as image' : 'Download as image') + '</button>' +
+      '<button class="link-btn" type="button" data-action="share-text" data-key="' + n.key + '" data-focus="share-text-' + n.key + '">' +
+      icon('i-copy') + 'Copy for Discord</button></div>';
   }
 
   /** Bench, tentative and can't make it: in the know, not in the line-up. */
@@ -1427,6 +1438,535 @@
   sheet.addEventListener('close', onSheetClosed);
 
   /* ---------------------------------------------------------------- */
+  /* Sharing a raid's line-up: an image to post, or text for Discord    */
+  /* ---------------------------------------------------------------- */
+
+  // The image is drawn for posting, not copied off the screen: 1000 wide, saved at twice that for
+  // sharp text. Colours and fonts mirror styles.css (:root).
+  const SHARE = {
+    width: 1000, scale: 2, pad: 48, gap: 28,
+    night: '#0a0a18', title: '#f3f0ff', ink: '#e9e6fb', ink2: '#bdb6dc', ink3: '#9f98c3',
+    link: '#8fb2ff', ember: '#f0a993', ok: '#7fdcbf', well: 'rgba(6, 6, 18, 0.55)',
+    rule: 'rgba(178, 170, 255, 0.16)', edge: 'rgba(178, 170, 255, 0.3)',
+    serif: '"Marcellus", "Palatino Linotype", Palatino, Georgia, serif',
+    sans: '"Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif',
+  };
+  const STATUS_WORD = { bench: 'Bench', tentative: 'Tentative', absent: 'Can’t make it' };
+
+  /** Phones (and anything with the system share sheet for files) share the image instead of saving it. */
+  function canShareFiles() {
+    try {
+      return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches &&
+        navigator.canShare({ files: [new File([''], 'line-up.png', { type: 'image/png' })] });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  let shareArt = null;
+  function loadShareArt() {
+    if (!shareArt) {
+      shareArt = new Promise(function (resolve) {
+        const img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { resolve(null); };
+        img.src = 'img/abyss-wide.webp?v=2';
+      });
+    }
+    return shareArt;
+  }
+
+  function loadShareFonts() {
+    if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
+    return Promise.all(['400 26px "Marcellus"', '400 26px "Alegreya Sans"'].map(function (f) {
+      return document.fonts.load(f).catch(function () { /* the fallback fonts will do */ });
+    }));
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /** One of the page's line icons (the <symbol>s at the top of index.html), drawn into the image. */
+  function drawIcon(ctx, id, x, y, size, color, width) {
+    const sym = document.getElementById(id);
+    if (!sym) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1.9;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    Array.prototype.forEach.call(sym.children, function (el) {
+      ctx.globalAlpha = el.hasAttribute('opacity') ? Number(el.getAttribute('opacity')) : 1;
+      const a = function (k) { return Number(el.getAttribute(k)) || 0; };
+      const tag = el.tagName.toLowerCase();
+      if (tag === 'path') ctx.stroke(new Path2D(el.getAttribute('d')));
+      if (tag === 'circle') {
+        ctx.beginPath();
+        ctx.arc(a('cx'), a('cy'), a('r'), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (tag === 'rect') {
+        roundRect(ctx, a('x'), a('y'), a('width'), a('height'), a('rx'));
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
+  /** Text cut to fit a width, with an ellipsis. */
+  function fitText(ctx, text, max) {
+    let t = String(text);
+    if (ctx.measureText(t).width <= max) return t;
+    while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1);
+    return t.replace(/\s+$/, '') + '…';
+  }
+
+  /** Words broken into lines that fit a width. */
+  function wrapText(ctx, text, max) {
+    const lines = [];
+    let line = '';
+    String(text).split(/\s+/).filter(Boolean).forEach(function (w) {
+      const next = line ? line + ' ' + w : w;
+      if (line && ctx.measureText(next).width > max) {
+        lines.push(line);
+        line = w;
+      } else line = next;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  /** A player's square, as on the board: their role's icon in their class colour, or a dashed open spot. */
+  function drawSlot(ctx, x, y, size, color, iconId) {
+    ctx.save();
+    roundRect(ctx, x + 0.5, y + 0.5, size - 1, size - 1, 7);
+    if (color) {
+      const g = ctx.createRadialGradient(x + size / 2, y + size * 0.28, 1, x + size / 2, y + size / 2, size * 0.75);
+      g.addColorStop(0, shade(color, 0.55));
+      g.addColorStop(1, shade(color, 0.18));
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = SHARE.well;
+      ctx.fill();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = SHARE.edge;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+    const inner = Math.round(size * 0.56);
+    drawIcon(ctx, iconId, x + (size - inner) / 2, y + (size - inner) / 2, inner, color ? '#ffffff' : SHARE.ink3, 2.1);
+  }
+
+  /** A small outlined tag, like the board's status tags. */
+  function drawPill(ctx, x, y, text) {
+    ctx.save();
+    ctx.font = '400 16px ' + SHARE.sans;
+    const w = ctx.measureText(text).width + 16;
+    ctx.strokeStyle = 'rgba(240, 169, 147, 0.6)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, x + 0.5, y + 0.5, w, 21, 10);
+    ctx.stroke();
+    ctx.fillStyle = SHARE.ember;
+    ctx.fillText(text, x + 8, y + 16);
+    ctx.restore();
+  }
+
+  /** A class colour mixed into the night, like color-mix() on the board. */
+  function shade(hex, amount) {
+    const h = String(hex).replace('#', '');
+    const c = [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) || 0; });
+    const base = [16, 15, 38];
+    return 'rgb(' + c.map(function (v, i) { return Math.round(v * amount + base[i] * (1 - amount)); }).join(',') + ')';
+  }
+
+  /** Where people sign up, short: "fatherkenzie.github.io/aethernal-abyss-raid-sign-ups". */
+  function boardAddress() {
+    return (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
+  }
+
+  function boardUrl(key) {
+    return location.href.replace(/#.*$/, '') + '#' + key;
+  }
+
+  /** The status line: "8 of 10 in" and what the raid still needs. */
+  function needsLine(n) {
+    if (!n.needs || n.phase !== 'open') return { text: '', color: '' };
+    const needs = needsText(n.needs);
+    if (needs) return { text: needs, color: SHARE.ember };
+    if (n.going.length > n.size) return { text: 'More than ' + n.size + ' in: officers pick who sits out', color: SHARE.ember };
+    return { text: 'Full', color: SHARE.ok };
+  }
+
+  /**
+   * Draws a raid's line-up for posting and returns how tall it came out. Run once to measure (height 0:
+   * no background), then again on a canvas of that height.
+   */
+  function paintShare(ctx, n, height, art) {
+    const S = SHARE;
+    const W = S.width;
+    const P = S.pad;
+    const inner = W - 2 * P;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+
+    if (height) {
+      ctx.fillStyle = S.night;
+      ctx.fillRect(0, 0, W, height);
+      if (art) {
+        const k = Math.max(W / art.width, height / art.height);
+        const w = art.width * k;
+        const h = art.height * k;
+        ctx.globalAlpha = 0.6;
+        ctx.drawImage(art, (W - w) / 2, (height - h) * 0.3, w, h);
+        ctx.globalAlpha = 1;
+      }
+      const veil = ctx.createLinearGradient(0, 0, 0, height);
+      veil.addColorStop(0, 'rgba(10, 10, 24, 0.62)');
+      veil.addColorStop(0.35, 'rgba(12, 11, 30, 0.84)');
+      veil.addColorStop(1, 'rgba(10, 10, 24, 0.92)');
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, W, height);
+    }
+
+    let y = P;
+    // The guild, the raid, and when
+    ctx.font = '400 22px ' + S.sans;
+    ctx.fillStyle = S.ink2;
+    y += 22;
+    ctx.fillText(CFG.title || 'Raid sign-ups', P, y);
+    ctx.font = '400 60px ' + S.serif;
+    y += 66;
+    const shine = ctx.createLinearGradient(0, y - 54, 0, y + 6);
+    shine.addColorStop(0, '#ffffff');
+    shine.addColorStop(0.45, '#ebe6ff');
+    shine.addColorStop(0.75, '#b9aef0');
+    shine.addColorStop(1, '#8a9ff0');
+    ctx.fillStyle = shine;
+    ctx.fillText(fitText(ctx, n.raid, inner), P, y);
+    ctx.font = '400 27px ' + S.sans;
+    ctx.fillStyle = S.ink;
+    y += 44;
+    ctx.fillText(fitText(ctx, fmtLong(n.date) + ', ' + n.time + ' server time', inner), P, y);
+
+    // How full it is: "8 of 10 in", tanks, healers and DPS against their targets, what it needs
+    y += 44;
+    let x = P;
+    ctx.font = '400 23px ' + S.sans;
+    ctx.fillStyle = S.ink2;
+    const count = headcount(n);
+    ctx.fillText(count, x, y);
+    x += ctx.measureText(count).width + 26;
+    if (n.targets) {
+      [['i-tank', n.roles.tank.length, n.targets.tank], ['i-healer', n.roles.healer.length, n.targets.healer],
+        ['i-melee', n.dpsCount, n.targets.dps]].forEach(function (c) {
+        const met = c[1] >= c[2];
+        drawIcon(ctx, c[0], x, y - 19, 22, met ? S.ok : S.ink2);
+        ctx.fillStyle = met ? S.ok : S.ink2;
+        const t = c[1] + '/' + c[2];
+        ctx.fillText(t, x + 28, y);
+        x += 28 + ctx.measureText(t).width + 22;
+      });
+    }
+    const need = needsLine(n);
+    if (need.text) {
+      ctx.fillStyle = need.color;
+      const t = fitText(ctx, need.text, Math.max(0, W - P - x - 8));
+      ctx.textAlign = 'right';
+      ctx.fillText(t, W - P, y);
+      ctx.textAlign = 'left';
+    }
+
+    // Officers' notes: a raid that moved, and the raid's message
+    const notes = [];
+    const change = n.phase === 'done' ? '' : changeNotice(n);
+    if (change) notes.push(['i-clock', change]);
+    if (n.message) notes.push(['i-flag', n.message]);
+    y += 22;
+    notes.forEach(function (note) {
+      ctx.font = '400 23px ' + S.sans;
+      const lines = wrapText(ctx, note[1], inner - 64);
+      const h = 24 + lines.length * 31;
+      y += 12;
+      if (height) {
+        ctx.fillStyle = 'rgba(240, 169, 147, 0.08)';
+        roundRect(ctx, P, y, inner, h, 10);
+        ctx.fill();
+        ctx.fillStyle = S.ember;
+        ctx.fillRect(P, y, 3, h);
+      }
+      drawIcon(ctx, note[0], P + 20, y + 15, 22, S.ember);
+      ctx.fillStyle = S.ink;
+      lines.forEach(function (l, i) { ctx.fillText(l, P + 54, y + 36 + i * 31); });
+      y += h;
+    });
+
+    // The line-up: one column per role
+    y += 30;
+    const colW = (inner - 3 * S.gap) / 4;
+    const top = y;
+    let bottom = y;
+    ROLES.forEach(function (role, i) {
+      const cx = P + i * (colW + S.gap);
+      const list = n.roles[role];
+      const target = n.targets && (role === 'tank' || role === 'healer') ? n.targets[role] : 0;
+      let cy = top + 30;
+      drawIcon(ctx, ROLE_ICON[role], cx, cy - 22, 24, S.ink2);
+      ctx.font = '400 26px ' + S.serif;
+      ctx.fillStyle = S.title;
+      const title = ROLE_TITLE[role];
+      ctx.fillText(title, cx + 32, cy);
+      const tw = ctx.measureText(title).width;
+      ctx.font = '400 20px ' + S.sans;
+      ctx.fillStyle = S.ink3;
+      ctx.fillText(list.length + (target ? ' of ' + target : ''), cx + 32 + tw + 10, cy);
+      cy += 16;
+      if (height) {
+        ctx.fillStyle = S.rule;
+        ctx.fillRect(cx, cy, colW, 1);
+      }
+      cy += 14;
+      list.forEach(function (e) {
+        const cls = classById(e.class);
+        drawSlot(ctx, cx, cy + 4, 34, cls.color, ROLE_ICON[e.role] || 'i-melee');
+        const late = e.status === 'late';
+        ctx.font = '400 16px ' + S.sans;
+        const pill = late ? ctx.measureText('Late').width + 16 : 0;
+        ctx.font = '400 26px ' + S.sans;
+        ctx.fillStyle = cls.color;
+        const name = fitText(ctx, e.name, colW - 46);
+        ctx.fillText(name, cx + 46, cy + 24);
+        // "Late" goes after the name when there's room, otherwise after the spec
+        const nameEnd = cx + 46 + ctx.measureText(name).width + 8;
+        const lateOnName = late && nameEnd + pill <= cx + colW;
+        if (lateOnName) drawPill(ctx, nameEnd, cy + 6, 'Late');
+        ctx.font = '400 18px ' + S.sans;
+        ctx.fillStyle = S.ink2;
+        const spec = specText(e);
+        let sx = cx + 46;
+        if (spec) {
+          const t = fitText(ctx, spec, colW - 46 - (late && !lateOnName ? pill + 8 : 0));
+          ctx.fillText(t, sx, cy + 48);
+          sx += ctx.measureText(t).width + 8;
+        }
+        if (late && !lateOnName) drawPill(ctx, sx, cy + 32, 'Late');
+        cy += 62;
+      });
+      if (n.phase === 'open') {
+        for (let k = list.length; k < target; k++) {
+          drawSlot(ctx, cx, cy + 4, 34, null, ROLE_ICON[role]);
+          ctx.font = '400 22px ' + S.sans;
+          ctx.fillStyle = S.ink3;
+          ctx.fillText(fitText(ctx, 'Open ' + SLOT_WORD[role] + ' spot', colW - 46), cx + 46, cy + 28);
+          cy += 62;
+        }
+      }
+      if (!list.length && !(n.phase === 'open' && target)) {
+        ctx.font = '400 22px ' + S.sans;
+        ctx.fillStyle = S.ink3;
+        ctx.fillText(n.phase === 'done' ? 'Nobody.' : 'Nobody yet.', cx, cy + 28);
+        cy += 46;
+      }
+      bottom = Math.max(bottom, cy);
+    });
+    // DPS spots don't belong to melee or ranged: one row under both
+    if (n.phase === 'open' && n.needs && n.needs.dps) {
+      const cx = P + 2 * (colW + S.gap);
+      const k = n.needs.dps;
+      drawSlot(ctx, cx, bottom + 4, 34, null, 'i-melee');
+      ctx.font = '400 22px ' + S.sans;
+      ctx.fillStyle = S.ink3;
+      ctx.fillText(k === 1 ? '1 open DPS spot' : k + ' open DPS spots', cx + 46, bottom + 28);
+      bottom += 62;
+    }
+    y = bottom + 8;
+
+    // Not in the line-up: bench, tentative and can't make it, by name
+    const groups = ['bench', 'tentative', 'absent'].filter(function (g) { return n.others[g].length; });
+    if (groups.length) {
+      y += 22;
+      if (height) {
+        ctx.fillStyle = S.rule;
+        ctx.fillRect(P, y, inner, 1);
+      }
+      y += 42;
+      ctx.font = '400 27px ' + S.serif;
+      ctx.fillStyle = S.title;
+      ctx.fillText('Not in the line-up', P, y);
+      y += 14;
+      const bw = (inner - 2 * S.gap) / 3;
+      let lowest = y;
+      groups.forEach(function (g, i) {
+        const bx = P + i * (bw + S.gap);
+        let by = y + 32;
+        ctx.font = '400 22px ' + S.sans;
+        ctx.fillStyle = S.ink;
+        ctx.fillText(STATUS_WORD[g], bx, by);
+        const lw = ctx.measureText(STATUS_WORD[g]).width;
+        ctx.fillStyle = S.ink3;
+        ctx.font = '400 19px ' + S.sans;
+        ctx.fillText(String(n.others[g].length), bx + lw + 8, by);
+        by += 32;
+        // names in their class colours, wrapped to the block
+        ctx.font = '400 22px ' + S.sans;
+        let lx = bx;
+        n.others[g].forEach(function (e, j) {
+          const word = e.name + (j < n.others[g].length - 1 ? ',' : '');
+          const w = ctx.measureText(word).width;
+          if (lx > bx && lx + w > bx + bw) {
+            lx = bx;
+            by += 30;
+          }
+          ctx.fillStyle = classById(e.class).color;
+          ctx.fillText(fitText(ctx, word, bw), lx, by);
+          lx += w + ctx.measureText(' ').width;
+        });
+        lowest = Math.max(lowest, by);
+      });
+      y = lowest + 8;
+    }
+
+    // Where to sign up, and when this was taken
+    y += 26;
+    if (height) {
+      ctx.fillStyle = S.rule;
+      ctx.fillRect(P, y, inner, 1);
+    }
+    y += 38;
+    ctx.font = '400 21px ' + S.sans;
+    const label = 'Sign up at ';
+    ctx.fillStyle = S.ink2;
+    ctx.fillText(label, P, y);
+    ctx.fillStyle = S.link;
+    const taken = 'As of ' + fmtShort(nowKey().slice(0, 10)) + ', ' + nowKey().slice(11, 16) + ' server time';
+    const takenW = ctx.measureText(taken).width;
+    ctx.fillText(fitText(ctx, boardAddress(), inner - ctx.measureText(label).width - takenW - 24), P + ctx.measureText(label).width, y);
+    ctx.fillStyle = S.ink3;
+    ctx.textAlign = 'right';
+    ctx.fillText(taken, W - P, y);
+    ctx.textAlign = 'left';
+    return y + P - 8;
+  }
+
+  async function shareCanvas(n) {
+    const results = await Promise.all([loadShareArt(), loadShareFonts()]);
+    const art = results[0];
+    const probe = document.createElement('canvas').getContext('2d');
+    const height = Math.ceil(paintShare(probe, n, 0, null));
+    const canvas = document.createElement('canvas');
+    canvas.width = SHARE.width * SHARE.scale;
+    canvas.height = height * SHARE.scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SHARE.scale, SHARE.scale);
+    paintShare(ctx, n, height, art);
+    return canvas;
+  }
+
+  function shareFileName(n) {
+    return (n.raid + '-' + n.date).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.png';
+  }
+
+  /** "Download as image" (or "Share as image" on phones): the raid's line-up as a PNG to post. */
+  async function shareImage(key, btn) {
+    if (!btn || btn.disabled) return;
+    const n = raidModel(runFor(key));
+    const label = btn.innerHTML;
+    btn.disabled = true;
+    btn.lastChild.textContent = 'Making the image…';
+    try {
+      const canvas = await shareCanvas(n);
+      const blob = await new Promise(function (resolve, reject) {
+        canvas.toBlob(function (b) { if (b) resolve(b); else reject(new Error('No image')); }, 'image/png');
+      });
+      const name = shareFileName(n);
+      if (canShareFiles()) {
+        const file = new File([blob], name, { type: 'image/png' });
+        try {
+          await navigator.share({ files: [file], title: n.raid + ', ' + fmtLong(n.date) });
+        } catch (err) {
+          if (!err || err.name !== 'AbortError') throw err;
+        }
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      toast('Saved ' + name + '. Post it wherever the guild talks.');
+    } catch (err) {
+      console.error(err);
+      toast('Couldn’t make the image. Try again.', 'error');
+    } finally {
+      if (btn.isConnected) {
+        btn.innerHTML = label;
+        btn.disabled = false;
+      }
+    }
+  }
+
+  /** Text a Discord message can take as it is: bold, lists and a quote, with names escaped. */
+  function discordText(n, withSpecs) {
+    const md = function (s) { return String(s).replace(/([\\*_~`|])/g, '\\$1'); };
+    const lines = ['## ' + md(n.raid), fmtLong(n.date) + ', ' + n.time + ' server time'];
+    const need = needsLine(n);
+    lines.push(headcount(n) + (need.text ? '. ' + need.text : '') + '.');
+    const change = n.phase === 'done' ? '' : changeNotice(n);
+    if (change) lines.push('> ' + change);
+    if (n.message) lines.push('> ' + md(n.message));
+    ROLES.forEach(function (role) {
+      const list = n.roles[role];
+      const target = n.targets && (role === 'tank' || role === 'healer') ? n.targets[role] : 0;
+      lines.push('', '**' + ROLE_TITLE[role] + '** ' + list.length + (target ? ' of ' + target : ''));
+      list.forEach(function (e) {
+        const spec = withSpecs ? specText(e) : '';
+        lines.push('- ' + md(e.name) + (spec ? ', ' + spec : '') + (e.status === 'late' ? ', late' : ''));
+      });
+      if (n.phase === 'open') for (let k = list.length; k < target; k++) lines.push('- *open ' + SLOT_WORD[role] + ' spot*');
+      if (!list.length && !(n.phase === 'open' && target)) lines.push('- ' + (n.phase === 'done' ? 'nobody' : 'nobody yet'));
+    });
+    if (n.phase === 'open' && n.needs && n.needs.dps) {
+      lines.push('', '*' + (n.needs.dps === 1 ? '1 open DPS spot' : n.needs.dps + ' open DPS spots') + '*');
+    }
+    const groups = ['bench', 'tentative', 'absent'].filter(function (g) { return n.others[g].length; });
+    if (groups.length) lines.push('');
+    groups.forEach(function (g) {
+      lines.push('**' + STATUS_WORD[g] + ':** ' + n.others[g].map(function (e) { return md(e.name); }).join(', '));
+    });
+    // The link in <>: Discord shows it without a preview card under the message.
+    lines.push('', 'Sign up: <' + boardUrl(n.key) + '>');
+    return lines.join('\n');
+  }
+
+  /** "Copy for Discord": the line-up as a message, short enough for Discord's 2,000 characters. */
+  function shareText(key) {
+    const n = raidModel(runFor(key));
+    let text = discordText(n, true);
+    if (text.length > 2000) text = discordText(n, false);
+    const done = function () { toast('Line-up copied. Paste it into Discord.'); };
+    const failed = function () { toast('Couldn’t copy the line-up: the browser didn’t allow it. Try again.', 'error'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, failed);
+    else failed();
+  }
+
+  /* ---------------------------------------------------------------- */
   /* Board interactions                                                 */
   /* ---------------------------------------------------------------- */
 
@@ -1481,6 +2021,10 @@
       if (back) back.focus();
     } else if (action === 'unsign-yes') {
       removeSignup(t.getAttribute('data-id'));
+    } else if (action === 'share-image') {
+      shareImage(t.getAttribute('data-key'), t);
+    } else if (action === 'share-text') {
+      shareText(t.getAttribute('data-key'));
     } else if (action === 'retry') {
       refresh();
     } else if (action === 'reset-demo' && api.reset) {
