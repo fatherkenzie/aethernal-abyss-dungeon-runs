@@ -13,7 +13,12 @@ and, apart from it, who's on the bench, tentative or can't make it. People sign 
 dragging names around in the Google Sheet, and can move a raid, change its time or swap it for the
 other raid from there too. The board follows within a minute.
 
-- **The site** (`index.html`, `styles.css`, `app.js`, `config.js`, `fonts/`, `img/`) runs on GitHub Pages.
+Below the raids, **Raid consumables** lists what each class and spec brings: flask, elixirs, food,
+weapon buffs, potions and the rest, with the items that are new in WoW Forever marked. It opens on
+the character you last signed up with, and each raid's card links to it ("What to bring as a
+Restoration Shaman").
+
+- **The site** (`index.html`, `styles.css`, `app.js`, `config.js`, `consumables.js`, `fonts/`, `img/`) runs on GitHub Pages.
 - **The sign-ups** live in a Google Sheet you own. A small script (`apps-script/Code.gs`) inside the
   Sheet saves and reads them, so nobody needs an account or a login.
 
@@ -123,6 +128,24 @@ In **Schedule**, every raid of this week and next already has a row:
 hand** there too: Night (the raid's regular night, as in the Schedule's Run column), Character,
 Class, Spec, Role and Status. Nobody can edit a row added by hand from the board, only from the Sheet.
 
+### Raid consumables
+
+The lists live in `consumables.js`, so anyone with access to the repo can update them; no sheet
+script involved.
+
+- **`items`** names every consumable once: `["Name", "what it does"]`, plus `"new"` to mark it as
+  new in Forever.
+- **`specs`** says what each spec brings, keyed like `"shaman:Restoration"` (class and spec exactly
+  as in `config.js`). Each group (`flask`, `elixirs`, `food`, `weapon`, `ammo`, `potions`, `also`)
+  is a list of picks; `["tea", "tuber"]` in brackets means "one of these". `note` adds a tip.
+- **`rules`** and **`newInForever`** fill the two boxes beside the list, and `checked` is the date
+  shown under it.
+
+The lists were checked on 9 December 2026 against ConquestCapped's WoW Forever spec guides, with
+the Warcraft Wiki and Metaforge for what's new in Forever. Guides still disagree on how big the
+Natural flasks' bonuses are, so the board says what each one gives without numbers. Once the
+guild knows which bosses use which magic, adding the right protection potions is a quick edit.
+
 ### How the board behaves
 
 - Every upcoming raid is open, this week and next, and people can sign up for several at once.
@@ -150,6 +173,7 @@ Class, Spec, Role and Status. Nobody can edit a row added by hand from the board
 | Raids: nights, names, sizes and role targets | `apps-script/Code.gs` → `SETTINGS.raids`, and the same list in `config.js` → `raids` (shown before the Sheet answers) |
 | Start time, time zone, Roster title | `apps-script/Code.gs` → `SETTINGS` (and `startTime`, `timeZone` in `config.js`) |
 | Classes, specs, colours | `config.js` → `classes` |
+| Raid consumables | `consumables.js` (see **Raid consumables** above) |
 | Background art | `img/abyss-wide.webp` for landscape screens and `img/abyss-tall.webp` for phones (a crop centred on the giant). Replace them with files of the same names, or change the paths in `styles.css` (`body::before`). |
 | Colours | `styles.css` → `:root`: the glass, the arcane blue for everything you can press, ember for notices and late, mint for "you're in", and a colour per status |
 
