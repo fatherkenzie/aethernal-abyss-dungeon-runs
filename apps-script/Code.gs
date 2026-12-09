@@ -17,6 +17,8 @@
  *   Schedule – one row per raid, this week and next. Change Date or Time to move a raid (its
  *              sign-ups move with it), Raid to run another one that night, or add a Message.
  *              Delete a row to put that raid back to normal.
+ *   Settings – the raids' start time. Change it there and the board, the Schedule and the
+ *              sign-up deadline follow.
  *   Consumables      – what each spec brings to raids: one block per class, one column per spec,
  *                      one row per item. The board's "Raid consumables" section shows these lists.
  *   Consumable items – what each item does, and which are new in WoW Forever.
@@ -26,7 +28,7 @@
 const SETTINGS = {
   title: 'Explore the Abyss',  // heading of the Roster tab
   timeZone: 'Europe/Berlin',   // realm/server time
-  startTime: '20:00',          // regular start; each raid locks at its own start time
+  startTime: '20:30',          // regular start until the Settings tab says otherwise; each raid locks at its own start
   // The weekly raids. day: 1 = Monday ... 7 = Sunday. The targets decide the open spots.
   raids: [
     { day: 5, name: 'Barrow Deeps', size: 10, tanks: 2, healers: 3, dps: 5 },
@@ -41,6 +43,7 @@ const RAID_DAYS = SETTINGS.raids.map(function (r) { return r.day; });
 const ROSTER_TAB = 'Roster';
 const SIGNUPS_TAB = 'Signups';
 const SCHEDULE_TAB = 'Schedule';
+const SETTINGS_TAB = 'Settings';
 const ARCHIVE_TAB = 'Archive';
 const DUNGEON_ARCHIVE_TAB = 'Dungeon archive';
 const LEGACY_OVERVIEW_TAB = 'Overview';
@@ -74,13 +77,25 @@ const SCHEDULE_COLUMNS = [
     note: 'Change this to move the raid to another day. Its sign-ups move with it. Double-click for a calendar. ' +
       'To put a raid back to its regular night and time, delete its row.' },
   { label: 'Time', width: 80, aliases: ['time'],
-    note: 'Start time in server time, 24-hour, like 20:00. Sign-ups for this raid close at this time.' },
+    note: 'Start time in server time, 24-hour, like 20:30. Sign-ups for this raid close at this time. ' +
+      'New rows get the start time from the Settings tab; change it here to move just this raid.' },
   { label: 'Raid', width: 160, aliases: ['raid'],
     note: 'Which raid runs that night. Pick another one to swap it for this week only.' },
   { label: 'Message', width: 340, aliases: ['message', 'note'],
     note: 'Optional. Shown at the top of this raid on the board.' }
 ];
 const SCHEDULE_HELP = 'To move a raid, change its Date or Time. Its sign-ups move with it.';
+
+// The Settings tab: what officers can change without touching this script. Each row: a setting, its value.
+const SETTINGS_COLUMNS = [
+  { label: 'Setting', width: 140 },
+  { label: 'Value', width: 100 },
+  { label: 'What it does', width: 560 }
+];
+const START_LABEL = /^(regular )?start( time)?:?$/i;
+const START_HELP = 'When raids start, in server time (' + SETTINGS.timeZone + '), 24-hour like 20:30. Sign-ups ' +
+  'close then. Change it and every raid in the Schedule at the old time moves too; to move just one raid, ' +
+  'change its Time in the Schedule.';
 
 // The Roster tab: column A (hidden) links each row to its raid, then one column per place a player can be.
 const ROSTER_COLUMNS = [
@@ -136,6 +151,7 @@ function setup() {
     throw new Error('This Code.gs is incomplete: the end of the file is missing. Copy the whole file again ' +
       '(its last line is "// </consumables-seed>"), paste it over everything here, save, and run setup again.');
   }
+  forgetSettings_();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const lock = lock_(10000);
   try {
@@ -145,6 +161,7 @@ function setup() {
     normalizeSignups_(signups);
     signups.setTabColor(LOOK.header);
     styleSchedule_(ss.getSheetByName(SCHEDULE_TAB));
+    styleSettings_(ss.getSheetByName(SETTINGS_TAB));
     styleSignups_(ensureArchive_());
     styleRoster_(ensureRoster_());
     styleConsumables_(ss.getSheetByName(CONSUMABLES_TAB));
@@ -153,7 +170,7 @@ function setup() {
   } finally {
     if (lock) lock.releaseLock();
   }
-  return 'Ready: Roster, Signups, Schedule, Consumables and Archive are set up for raids.';
+  return 'Ready: Roster, Signups, Schedule, Settings, Consumables and Archive are set up for raids.';
 }
 
 /** Adds the "Sign-up board" menu and brings the Roster up to date whenever the sheet is opened. */
@@ -163,6 +180,7 @@ function onOpen() {
     .addItem('Refresh roster', 'refreshRoster')
     .addItem('Tidy up the tabs', 'setup')
     .addToUi();
+  forgetSettings_();
   try {
     maintain_();
   } catch (err) {
@@ -177,6 +195,7 @@ function onOpen() {
 function onEdit(e) {
   const range = e && e.range;
   const name = range ? range.getSheet().getName() : '';
+  forgetSettings_();
   try {
     if (name === ROSTER_TAB) {
       withLock_(function () { syncRoster_({ prefer: range }); });
@@ -194,6 +213,8 @@ function onEdit(e) {
     } else if (name === SCHEDULE_TAB) {
       try { explainScheduleEdit_(range); } catch (err) { console.error(err); }
       withLock_(function () { syncRoster_({}); });
+    } else if (name === SETTINGS_TAB) {
+      explainSettingsEdit_(e);
     } else if (name === CONSUMABLES_TAB) {
       explainConsumablesEdit_(range);
     } else if (name === CONSUMABLE_ITEMS_TAB) {
@@ -206,11 +227,13 @@ function onEdit(e) {
 
 /** Menu: Sign-up board > Refresh roster */
 function refreshRoster() {
+  forgetSettings_();
   maintain_();
   SpreadsheetApp.getActiveSpreadsheet().toast('The roster is up to date.', 'Sign-up board', 3);
 }
 
 function doGet(e) {
+  forgetSettings_();
   return respond_(function () {
     const p = (e && e.parameter) || {};
     const action = p.action || 'list';
@@ -227,6 +250,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  forgetSettings_();
   return respond_(function () {
     let body;
     try {
@@ -291,7 +315,7 @@ function listPayload_(from, to, token) {
     now: nowKey_(),
     settings: {
       timeZone: SETTINGS.timeZone,
-      startTime: SETTINGS.startTime,
+      startTime: startTime_(),
       days: RAID_DAYS,
       raids: SETTINGS.raids.map(function (r) {
         return { day: r.day, name: r.name, size: r.size, tanks: r.tanks, healers: r.healers, dps: r.dps };
@@ -409,7 +433,7 @@ function runOf_(r) {
   return {
     key: r.key,
     date: r.date || r.key,
-    time: r.time || SETTINGS.startTime,
+    time: r.time || startTime_(),
     raid: r.raid || (regular ? regular.name : ''),
     message: r.message || ''
   };
@@ -530,14 +554,14 @@ function explainScheduleEdit_(range) {
     return;
   }
   if (row.badTime) {
-    scheduleToast_('Couldn’t read “' + row.badTime + '” as a time. Type it like 20:00. ' +
+    scheduleToast_('Couldn’t read “' + row.badTime + '” as a time. Type it like 20:30. ' +
       'Until then, the raid starts at ' + run.time + '.');
     return;
   }
 
   const what = (run.raid || 'The raid') + ' (' + fmtLong_(run.key) + ')';
   let msg;
-  if (run.date === run.key && run.time === SETTINGS.startTime) {
+  if (run.date === run.key && run.time === startTime_()) {
     msg = what + ' is back on its regular night, at ' + run.time + '.';
   } else {
     msg = what + ' is now ' + (run.date === run.key ? 'at ' : 'on ' + fmtLong_(run.date) + ' at ') +
@@ -1025,6 +1049,7 @@ function announceTabs_(change) {
     raids: 'The board now runs raids. Earlier dungeon sign-ups are kept in the Dungeon archive tab. ' +
       'Drag names in the Roster tab to move players.',
     created: 'New Schedule tab, with a row for every raid this week and next. To move a raid, change its Date or Time.',
+    settings: 'New Settings tab, with the raids’ start time. Change it there and the board and the Schedule follow.',
     consumables: 'New tabs: Consumables, with what each class and spec brings to raids, and Consumable items, ' +
       'with what each item does. Edit them and the board follows.'
   }[change];
@@ -1051,7 +1076,7 @@ function ensureSchedule_() {
     for (let i = 0; i < width; i++) row.push('');
     row[layout.key] = d; // Run and Time are plain-text columns, so these stay as typed
     if (layout.date !== -1) row[layout.date] = dateCell_(d);
-    if (layout.time !== -1) row[layout.time] = SETTINGS.startTime;
+    if (layout.time !== -1) row[layout.time] = startTime_();
     if (layout.raid !== -1) row[layout.raid] = raid.name;
     add.push(row);
   }
@@ -1136,6 +1161,12 @@ function ensureTabs_(strict) {
     const sc = nights ? nights.setName(SCHEDULE_TAB) : ss.insertSheet(SCHEDULE_TAB);
     resetSchedule_(sc);
     if (!change) change = 'created';
+  }
+  try {
+    if (ensureSettings_() && !change) change = 'settings';
+  } catch (err) {
+    if (strict) throw err;
+    console.error(err);
   }
   try {
     if (ensureConsumables_() && !change) change = 'consumables';
@@ -1339,6 +1370,124 @@ function listRule_(list) {
 /** A real date cell at noon, so time zones can't shift it to another day. */
 function dateCell_(key) {
   return new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)), 12));
+}
+
+/* ------------------------------------------------------------------ */
+/* Settings                                                             */
+/* ------------------------------------------------------------------ */
+
+// The start time as the Settings tab has it, read once per run of the script.
+let startTimeCache_ = null;
+
+/** A new run of the script (a request, an edit, the menu) reads the Settings tab afresh. */
+function forgetSettings_() {
+  startTimeCache_ = null;
+}
+
+/** The row of the Settings tab with the start time, as { row, raw, time } (time: '' if unreadable), or null. */
+function startSetting_() {
+  const sh = tab_(SETTINGS_TAB);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const values = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  for (let i = 0; i < values.length; i++) {
+    if (START_LABEL.test(toText_(values[i][0]))) {
+      return { row: i + 2, raw: values[i][1], time: toTime_(values[i][1], sheetTimeZone_()) };
+    }
+  }
+  return null;
+}
+
+/** When raids start: the Settings tab's time, or SETTINGS.startTime without one (or with one it can't read). */
+function startTime_() {
+  if (startTimeCache_) return startTimeCache_;
+  let t = '';
+  try {
+    const at = startSetting_();
+    t = at ? at.time : '';
+  } catch (err) {
+    console.error(err);
+  }
+  startTimeCache_ = t || SETTINGS.startTime;
+  return startTimeCache_;
+}
+
+/** Adds the Settings tab after the Schedule when it's missing, or empty. Returns true if it did. */
+function ensureSettings_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SETTINGS_TAB);
+  if (sh && sh.getLastRow() > 0) return false;
+  if (!sh) {
+    const names = ss.getSheets().map(function (x) { return x.getName(); });
+    const after = names.indexOf(SCHEDULE_TAB);
+    sh = ss.insertSheet(SETTINGS_TAB, after === -1 ? beforeArchives_(ss) : after + 1);
+  }
+  sh.getRange('B:B').setNumberFormat('@'); // a time stays as typed
+  sh.getRange(1, 1, 2, SETTINGS_COLUMNS.length).setValues([
+    labels_(SETTINGS_COLUMNS),
+    ['Start time', SETTINGS.startTime, START_HELP]
+  ]);
+  styleSettings_(sh);
+  forgetSettings_();
+  return true;
+}
+
+function styleSettings_(sh) {
+  if (!sh) return;
+  styleHeader_(sh, SETTINGS_COLUMNS);
+  sh.getRange('B:B').setNumberFormat('@');
+  const rows = Math.max(1, sh.getMaxRows() - 1);
+  sh.getRange(2, 1, rows, 1).setFontWeight('bold');
+  sh.getRange(2, 3, rows, 1).setWrap(true).setFontColor(LOOK.soft);
+  sh.getRange(2, 1, rows, SETTINGS_COLUMNS.length).setVerticalAlignment('top');
+  sh.setTabColor(LOOK.accent);
+}
+
+/**
+ * After an edit in Settings. A new start time moves every upcoming raid in the Schedule that was at
+ * the old one (a raid an officer gave another time keeps it), and the toast says what changed.
+ */
+function explainSettingsEdit_(e) {
+  const range = e && e.range;
+  if (!range || range.getNumRows() !== 1 || range.getNumColumns() !== 1 || range.getColumn() !== 2) return;
+  const at = startSetting_();
+  if (!at || at.row !== range.getRow()) return;
+  if (!at.time) {
+    settingsToast_('Couldn’t read “' + toText_(at.raw).slice(0, 40) + '” as a time. Type it like 20:30. ' +
+      'Until then, raids start at ' + SETTINGS.startTime + '.');
+    return;
+  }
+  const before = toTime_(e.oldValue, sheetTimeZone_());
+  let moved = 0;
+  withLock_(function () {
+    if (before && before !== at.time) moved = retimeSchedule_(before, at.time);
+    syncRoster_({});
+  });
+  let msg = 'Raids now start at ' + at.time + ' server time, and sign-ups close then.';
+  if (moved) {
+    msg += ' ' + (moved === 1 ? 'One raid' : moved + ' raids') + ' in the Schedule moved from ' + before + ' to ' + at.time + '.';
+  }
+  msg += ' A raid with another Time in the Schedule keeps it. The board updates within a minute.';
+  settingsToast_(msg);
+}
+
+/** Moves the Schedule's raids that haven't started yet from one start time to another. Returns how many. */
+function retimeSchedule_(from, to) {
+  const sh = tab_(SCHEDULE_TAB);
+  if (!sh) return 0;
+  const layout = scheduleLayout_(sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]);
+  if (layout.time === -1) return 0;
+  const now = nowKey_();
+  let count = 0;
+  readSchedule_().forEach(function (r) {
+    if (r.time !== from || now >= r.date + 'T' + r.time) return;
+    sh.getRange(r.row, layout.time + 1).setValue(to);
+    count++;
+  });
+  return count;
+}
+
+function settingsToast_(msg) {
+  SpreadsheetApp.getActiveSpreadsheet().toast(msg, 'Settings', 10);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1930,7 +2079,7 @@ function readSchedule_() {
       row: i + 1,
       key: key,
       date: date || key,
-      time: time || SETTINGS.startTime,
+      time: time || startTime_(),
       raid: toText_(cell(v, c.raid)),
       message: toText_(cell(v, c.message)).slice(0, LIMITS.message),
       badDate: rawDate !== '' && !date ? toText_(rawDate).slice(0, 40) : '',

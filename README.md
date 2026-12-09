@@ -1,6 +1,7 @@
 # Explore the Abyss: raid sign-up board
 
-A sign-up board for the guild's weekly raids, both at 20:00 server time:
+A sign-up board for the guild's weekly raids, both at 20:30 server time (officers change it in the
+Sheet's **Settings** tab):
 
 | Night | Raid | Size | Tanks | Healers | DPS |
 |---|---|---|---|---|---|
@@ -74,6 +75,7 @@ starts with `{"ok":true`.
 | **Roster** | Arranging the raids. Every raid of this week and next, in columns: **Tanks**, **Healers**, **Melee DPS**, **Ranged DPS**, then **Bench**, **Tentative** and **Can't make it**. Drag names between columns to move people (see below). |
 | **Signups** | The data, one row per character per raid. Fix, edit or delete rows here. Technical columns (ID, timestamps, device) are hidden, Class, Role and Status have dropdowns, and the header has a filter. |
 | **Schedule** | One row per raid, this week and next: move a raid, change its time, swap it for the other raid, add a message (see below). |
+| **Settings** | When raids start (see below). |
 | **Consumables** | What each class and spec brings to raids: a block per class, a column per spec (see below). |
 | **Consumable items** | Every item once, with what it does, its type and a tick for new in Forever. |
 | **Archive** | Past weeks. Every Monday, last week's sign-ups move here on their own, so Signups stays short. |
@@ -117,9 +119,9 @@ In **Schedule**, every raid of this week and next already has a row:
 
 | Run        | Date            | Time  | Raid         | Message                                   |
 |------------|-----------------|-------|--------------|-------------------------------------------|
-| 2026-12-11 | Fri 11 Dec 2026 | 20:00 | Barrow Deeps | Summons from 19:45. Bring flasks and food. |
+| 2026-12-11 | Fri 11 Dec 2026 | 20:30 | Barrow Deeps | Summons from 20:15. Bring flasks and food. |
 | 2026-12-13 | Sat 12 Dec 2026 | 19:30 | Hyjal Summit | Moved to Saturday for the realm event.    |
-| 2026-12-18 | Fri 18 Dec 2026 | 20:00 | Hyjal Summit | Hyjal twice this week.                    |
+| 2026-12-18 | Fri 18 Dec 2026 | 20:30 | Hyjal Summit | Hyjal twice this week.                    |
 
 - **Date** (double-click for a calendar) and **Time** move the raid. Everyone signed up moves with
   it, and sign-ups close at the new start time. Time is server time, typed like `20:00`, `20.30` or
@@ -130,6 +132,21 @@ In **Schedule**, every raid of this week and next already has a row:
   12 December at 19:30…"), or says what it couldn't read.
 - To undo, delete the row: the raid goes back to its regular night and time, and gets a fresh row
   on the next sign-up or when the Sheet is next opened.
+
+### When raids start: the Settings tab
+
+**Settings** has the start time for every raid, in server time:
+
+| Setting | Value | What it does |
+|---|---|---|
+| Start time | 20:30 | When raids start, in server time (Europe/Berlin)… |
+
+Change **Value** (typed like `20:30`, `20.30` or `8:30pm`) and:
+- every raid in the Schedule that was at the old time moves to the new one, unless it has already
+  started. A raid you gave another time in the Schedule keeps it;
+- sign-ups close at the new time, and the Roster and the board show it, including the description
+  under the board's title (the `{time}` in `config.js`'s tagline);
+- a note in the corner says how many raids moved, or that it couldn't read the time.
 - Leave **Run** as it is. It's the raid's regular night, and it's what links the sign-ups.
 - **An extra raid:** add a row with its date in **Run** (and **Date**, or leave Date empty) and pick
   the **Raid**. It's open for sign-ups like any other.
@@ -200,8 +217,8 @@ Juju Chill and the right protection potions are quick to add.
 ### How the board behaves
 
 - Every upcoming raid is open, this week and next, and people can sign up for several at once.
-  A raid closes when it starts, at 20:00 server time (Europe/Berlin) unless the Schedule says
-  otherwise. The Sheet enforces this too, so a wrong phone clock can't get around it.
+  A raid closes when it starts: at the start time in the **Settings** tab (20:30 server time,
+  Europe/Berlin) unless the Schedule gives it another. The Sheet enforces this too, so a wrong phone clock can't get around it.
 - **I'm in** and **Late** count toward the raid. **Tentative**, **Bench** and **Can't make it** are
   listed under "Not in the line-up", so officers know where everyone stands. People change their
   own status later with **Change** on their sign-up.
@@ -220,9 +237,10 @@ Juju Chill and the right protection potions are quick to add.
 
 | What | Where |
 |---|---|
-| Title and tagline | `config.js` |
+| Start time | The **Settings** tab in the Sheet (see above) |
+| Title and tagline | `config.js`. `{time}` in the tagline becomes the start time. |
 | Raids: nights, names, sizes and role targets | `apps-script/Code.gs` → `SETTINGS.raids`, and the same list in `config.js` → `raids` (shown before the Sheet answers) |
-| Start time, time zone, Roster title | `apps-script/Code.gs` → `SETTINGS` (and `startTime`, `timeZone` in `config.js`) |
+| Time zone, Roster title | `apps-script/Code.gs` → `SETTINGS` (and `timeZone` in `config.js`) |
 | Rows per raid in the Roster | `apps-script/Code.gs` → `SETTINGS.rosterRows` (12; more appear when a column fills up) |
 | Classes, specs, colours | `config.js` → `classes` |
 | Raid consumables | The **Consumables** and **Consumable items** tabs (see above). `consumables.js` only sets what a new Sheet starts with. |
@@ -233,7 +251,7 @@ Juju Chill and the right protection potions are quick to add.
 1. Replace the code with the new `Code.gs` and save.
 2. Run **setup** once: in the editor, or in the Sheet with **Sign-up board → Tidy up the tabs**.
    It restyles the tabs and builds the Roster; your sign-ups stay as they are. It also adds any tab
-   the Sheet doesn't have yet, such as **Consumables** and **Consumable items**.
+   the Sheet doesn't have yet, such as **Settings**, **Consumables** and **Consumable items**.
    Coming from the dungeon version, it also moves the Sheet over to raids: the dungeon sign-ups and
    the old Archive go to a **Dungeon archive** tab, Signups gets its Status column, the Schedule
    starts over with the raid nights, and the Roster replaces the Overview. (Reopening the Sheet, or
