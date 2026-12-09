@@ -17,6 +17,9 @@
  *   Schedule – one row per raid, this week and next. Change Date or Time to move a raid (its
  *              sign-ups move with it), Raid to run another one that night, or add a Message.
  *              Delete a row to put that raid back to normal.
+ *   Consumables      – what each spec brings to raids: one block per class, one column per spec,
+ *                      one row per item. The board's "Raid consumables" section shows these lists.
+ *   Consumable items – what each item does, and which are new in WoW Forever.
  *   Archive  – past weeks, moved out of Signups automatically.
  */
 
@@ -138,11 +141,13 @@ function setup() {
     styleSchedule_(ss.getSheetByName(SCHEDULE_TAB));
     styleSignups_(ensureArchive_());
     styleRoster_(ensureRoster_());
+    styleConsumables_(ss.getSheetByName(CONSUMABLES_TAB));
+    styleConsumableItems_(ss.getSheetByName(CONSUMABLE_ITEMS_TAB));
     tidy_();
   } finally {
     if (lock) lock.releaseLock();
   }
-  return 'Ready: Roster, Signups, Schedule and Archive are set up for raids.';
+  return 'Ready: Roster, Signups, Schedule, Consumables and Archive are set up for raids.';
 }
 
 /** Adds the "Sign-up board" menu and brings the Roster up to date whenever the sheet is opened. */
@@ -183,6 +188,10 @@ function onEdit(e) {
     } else if (name === SCHEDULE_TAB) {
       try { explainScheduleEdit_(range); } catch (err) { console.error(err); }
       withLock_(function () { syncRoster_({}); });
+    } else if (name === CONSUMABLES_TAB) {
+      explainConsumablesEdit_(range);
+    } else if (name === CONSUMABLE_ITEMS_TAB) {
+      renameConsumable_(e);
     }
   } catch (err) {
     console.error(err);
@@ -199,6 +208,7 @@ function doGet(e) {
   return respond_(function () {
     const p = (e && e.parameter) || {};
     const action = p.action || 'list';
+    if (action === 'consumables') return { ok: true, consumables: consumablesPayload_() };
     if (action !== 'list') throw fail_('bad_request', 'Unknown action.');
     try {
       if (needsMigration_()) withLock_(function () { ensureTabs_(); tidy_(); }, 10000);
@@ -1006,7 +1016,9 @@ function announceTabs_(change) {
   const what = {
     raids: 'The board now runs raids. Earlier dungeon sign-ups are kept in the Dungeon archive tab. ' +
       'Drag names in the Roster tab to move players.',
-    created: 'New Schedule tab, with a row for every raid this week and next. To move a raid, change its Date or Time.'
+    created: 'New Schedule tab, with a row for every raid this week and next. To move a raid, change its Date or Time.',
+    consumables: 'New tabs: Consumables, with what each class and spec brings to raids, and Consumable items, ' +
+      'with what each item does. Edit them and the board follows.'
   }[change];
   if (what) SpreadsheetApp.getActiveSpreadsheet().toast(what, 'Sign-up board', 15);
 }
@@ -1114,6 +1126,7 @@ function ensureTabs_() {
     resetSchedule_(sc);
     if (!change) change = 'created';
   }
+  if (ensureConsumables_() && !change) change = 'consumables';
   // An older deployment that's still live re-creates an empty Nights tab. The Schedule replaced it.
   const stray = ss.getSheetByName(LEGACY_NIGHTS_TAB);
   if (stray && stray.getLastRow() <= 1) ss.deleteSheet(stray);
@@ -1310,6 +1323,453 @@ function listRule_(list) {
 /** A real date cell at noon, so time zones can't shift it to another day. */
 function dateCell_(key) {
   return new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)), 12));
+}
+
+/* ------------------------------------------------------------------ */
+/* Raid consumables                                                     */
+/* ------------------------------------------------------------------ */
+
+// Consumables: one block per class. Column A carries the class colour, B names the group (a row
+// without one belongs to the group above), C onwards hold one spec each. Consumable items: what each item does.
+const CONSUMABLES_TAB = 'Consumables';
+const CONSUMABLE_ITEMS_TAB = 'Consumable items';
+const CONSUMABLES_WIDTH = 6; // A–F: up to four specs per class
+const CONSUMABLE_GROUPS = [
+  { key: 'flask', label: 'Flask', aliases: ['flask', 'flasks'] },
+  { key: 'elixirs', label: 'Elixirs', aliases: ['elixir', 'elixirs'] },
+  { key: 'jujus', label: 'Jujus', aliases: ['juju', 'jujus'] },
+  { key: 'food', label: 'Food', aliases: ['food', 'drink', 'food and drink'] },
+  { key: 'weapon', label: 'Weapon', aliases: ['weapon', 'weapons', 'weapon buff', 'weapon buffs'] },
+  { key: 'ammo', label: 'Ammo', aliases: ['ammo', 'ammunition'] },
+  { key: 'potions', label: 'Potions', aliases: ['potion', 'potions'] },
+  { key: 'also', label: 'Also bring', aliases: ['also', 'also bring', 'other', 'others'] },
+  { key: 'note', label: 'Tip', aliases: ['tip', 'tips', 'note', 'notes'] }
+];
+const CONSUMABLES_HELP = [
+  'One block per class and one column per spec. Keep those names as they are: the board matches them.',
+  'Type one item per cell, or “Item A or Item B” when either will do. A row without a group name belongs to the group above it.',
+  'To add more, insert a row inside a group. What each item does is in the Consumable items tab.'
+];
+const CONSUMABLE_ITEM_COLUMNS = [
+  { label: 'Item', width: 250, aliases: ['item', 'name'],
+    note: 'The name as the Consumables tab writes it. Rename an item here and the Consumables tab follows.' },
+  { label: 'What it does', width: 420, aliases: ['what it does', 'effect'],
+    note: 'Shown under the item\'s name on the board. Keep it short.' },
+  { label: 'Type', width: 100, aliases: ['type'],
+    note: 'Flask, Elixir, Juju, Food, Weapon, Potion, Ammo or Other. The board lists what\'s new in Forever by type.' },
+  { label: 'New in Forever', width: 120, aliases: ['new in forever', 'new'],
+    note: 'Tick the items that are new in WoW Forever. The board marks them New.' }
+];
+const CONSUMABLE_ITEMS_HELP = 'To add an item, add a row here, then type its name in the Consumables tab.';
+const CHECKED_NOTE = 'When the lists were last checked against the guides. The board shows this date.';
+
+/** What the board asks for: the lists as the officers keep them, or the starting lists if a tab is missing. */
+function consumablesPayload_() {
+  const lists = readConsumables_();
+  const items = readConsumableItems_();
+  return {
+    checked: lists ? lists.checked : CONSUMABLES_SEED.checked,
+    items: items || CONSUMABLES_SEED.items,
+    specs: lists ? lists.specs : CONSUMABLES_SEED.specs
+  };
+}
+
+/** Creates the two tabs, filled with the starting lists, when they're missing. Returns true if it made one. */
+function ensureConsumables_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let made = false;
+  if (!ss.getSheetByName(CONSUMABLES_TAB)) {
+    const sh = ss.insertSheet(CONSUMABLES_TAB, beforeArchives_(ss));
+    seedConsumables_(sh);
+    styleConsumables_(sh);
+    made = true;
+  }
+  if (!ss.getSheetByName(CONSUMABLE_ITEMS_TAB)) {
+    const names = ss.getSheets().map(function (s) { return s.getName(); });
+    const sh = ss.insertSheet(CONSUMABLE_ITEMS_TAB, names.indexOf(CONSUMABLES_TAB) + 1);
+    seedConsumableItems_(sh);
+    styleConsumableItems_(sh);
+    made = true;
+  }
+  return made;
+}
+
+/** New tabs go after the working tabs and before the archives. */
+function beforeArchives_(ss) {
+  const names = ss.getSheets().map(function (s) { return s.getName(); });
+  const at = [ARCHIVE_TAB, DUNGEON_ARCHIVE_TAB].map(function (n) { return names.indexOf(n); })
+    .filter(function (i) { return i !== -1; });
+  return at.length ? Math.min.apply(null, at) : names.length;
+}
+
+/** The specs of each class, in the board's order: { druid: ['Balance', 'Feral (Bear)', ...], ... }. */
+function consumableSpecs_() {
+  const out = {};
+  Object.keys(CONSUMABLES_SEED.specs).forEach(function (key) {
+    const i = key.indexOf(':');
+    const cls = key.slice(0, i);
+    (out[cls] = out[cls] || []).push(key.slice(i + 1));
+  });
+  return out;
+}
+
+/** The starting lists: a title, how it works, then a block per class with a spare row in each group. */
+function seedConsumables_(sh) {
+  const blank = function () { return ['', '', '', '', '', '']; };
+  const rows = [];
+  const title = blank();
+  title[1] = 'Raid consumables';
+  title[4] = 'Checked';
+  title[5] = dateCell_(CONSUMABLES_SEED.checked);
+  rows.push(title);
+  CONSUMABLES_HELP.forEach(function (t) {
+    const row = blank();
+    row[1] = t;
+    rows.push(row);
+  });
+  const specs = consumableSpecs_();
+  CLASSES.forEach(function (cls) {
+    const names = specs[cls];
+    if (!names) return;
+    rows.push(blank());
+    const head = blank();
+    head[1] = CLASS_NAMES[cls];
+    names.forEach(function (s, j) { head[2 + j] = s; });
+    rows.push(head);
+    CONSUMABLE_GROUPS.forEach(function (g) {
+      const lists = names.map(function (s) {
+        const d = CONSUMABLES_SEED.specs[cls + ':' + s] || {};
+        if (g.key === 'note') return d.note ? [d.note] : [];
+        return d[g.key] || [];
+      });
+      const longest = Math.max.apply(null, lists.map(function (l) { return l.length; }));
+      if (g.key === 'ammo' && !longest) return; // only classes that use ammo get an Ammo row
+      const count = g.key === 'note' ? 1 : longest + 1; // one spare row to type into
+      for (let i = 0; i < count; i++) {
+        const row = blank();
+        if (i === 0) row[1] = g.label;
+        lists.forEach(function (l, j) { if (l[i] !== undefined) row[2 + j] = safe_(pickText_(l[i])); });
+        rows.push(row);
+      }
+    });
+  });
+  sh.getRange('B:F').setNumberFormat('@');
+  sh.getRange(1, 6).setNumberFormat('d mmm yyyy'); // the Checked date
+  sh.getRange(1, 1, rows.length, CONSUMABLES_WIDTH).setValues(rows);
+}
+
+function seedConsumableItems_(sh) {
+  sh.getRange('A:C').setNumberFormat('@');
+  const rows = [labels_(CONSUMABLE_ITEM_COLUMNS)].concat(CONSUMABLES_SEED.items.map(function (it) {
+    return [safe_(it[0]), safe_(it[1]), it[2], it[3] === 'new'];
+  }));
+  sh.getRange(1, 1, rows.length, CONSUMABLE_ITEM_COLUMNS.length).setValues(rows);
+}
+
+/**
+ * Colours the Consumables tab from what's in it, so rows officers inserted or moved fit in: a class
+ * colour down column A, each group in its own band, tips in grey italics. Never moves anything.
+ */
+function styleConsumables_(sh) {
+  if (!sh) return;
+  if (sh.getMaxColumns() < CONSUMABLES_WIDTH) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), CONSUMABLES_WIDTH - sh.getMaxColumns());
+  }
+  const values = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), CONSUMABLES_WIDTH).getValues();
+  const layout = consumablesLayout_(values);
+  const gaps = consumableGaps_(values, layout);
+  const checked = checkedCell_(values);
+  const bg = [];
+  const ink = [];
+  const weight = [];
+  const style = [];
+  let band = 0;
+  layout.forEach(function (info, i) {
+    if (info.kind === 'class') band = 0;
+    else if (info.first) band++;
+    const inBlock = !!info.cls && !gaps[i];
+    const stripe = inBlock ? CLASS_INK[info.cls] : LOOK.white;
+    const fill = info.kind === 'class' ? LOOK.run : inBlock && band % 2 === 0 ? LOOK.band : LOOK.white;
+    const b = [stripe];
+    const c = [stripe];
+    const w = ['normal'];
+    const s = ['normal'];
+    for (let j = 1; j < CONSUMABLES_WIDTH; j++) {
+      b.push(fill);
+      let color = LOOK.ink;
+      if (info.kind === 'class') color = j === 1 ? CLASS_INK[info.cls] : LOOK.ink;
+      else if (j === 1) color = i === 0 ? LOOK.ink : LOOK.soft;
+      else if (info.group === 'note') color = LOOK.soft;
+      else if (!info.cls && !(checked && checked[0] === i && checked[1] === j)) color = LOOK.soft;
+      c.push(color);
+      w.push(info.kind === 'class' || (i === 0 && j === 1) ? 'bold' : 'normal');
+      s.push(info.group === 'note' && j > 1 ? 'italic' : 'normal');
+    }
+    bg.push(b);
+    ink.push(c);
+    weight.push(w);
+    style.push(s);
+  });
+  sh.getRange(1, 1, values.length, CONSUMABLES_WIDTH)
+    .setBackgrounds(bg)
+    .setFontColors(ink)
+    .setFontWeights(weight)
+    .setFontStyles(style)
+    .setVerticalAlignment('top');
+  sh.getRange(1, 3, values.length, CONSUMABLES_WIDTH - 2).setWrap(true);
+  sh.getRange(1, 2).setFontSize(13);
+  if (checked) {
+    sh.getRange(checked[0] + 1, checked[1] + 1)
+      .setNumberFormat('d mmm yyyy')
+      .setNote(CHECKED_NOTE)
+      .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(true)
+        .setHelpText('Double-click for a calendar.').build());
+  }
+  sh.setColumnWidth(1, 12);
+  sh.setColumnWidth(2, 110);
+  for (let j = 3; j <= CONSUMABLES_WIDTH; j++) sh.setColumnWidth(j, 220);
+  sh.setTabColor(LOOK.accent);
+}
+
+/** Only styles the standard layout (Item, What it does, Type, New in Forever), so a hand-made one is left alone. */
+function styleConsumableItems_(sh) {
+  if (!sh || !headerMatches_(sh, CONSUMABLE_ITEM_COLUMNS)) return;
+  const cols = CONSUMABLE_ITEM_COLUMNS.length;
+  sh.getRange(1, 1, 1, cols).setValues([labels_(CONSUMABLE_ITEM_COLUMNS)]);
+  styleHeader_(sh, CONSUMABLE_ITEM_COLUMNS);
+  CONSUMABLE_ITEM_COLUMNS.forEach(function (c, i) { sh.getRange(1, i + 1).setNote(c.note); });
+  sh.getRange('A:C').setNumberFormat('@');
+  const rows = Math.max(1, sh.getMaxRows() - 1);
+  sh.getBandings().forEach(function (b) { b.remove(); });
+  sh.getRange(2, 1, rows, cols).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false)
+    .setFirstRowColor(LOOK.white)
+    .setSecondRowColor(LOOK.band);
+  sh.getRange(2, 1, rows, cols).setVerticalAlignment('top');
+  sh.getRange(2, 2, rows, 1).setWrap(true);
+  // The dropdown and tick box reach a little past the last item, ready for the next one.
+  const names = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 1).getValues();
+  let last = 1;
+  names.forEach(function (r, i) { if (toText_(r[0])) last = i + 1; });
+  const reach = Math.min(rows, last - 1 + 40);
+  sh.getRange(2, 3, reach, 1).setDataValidation(listRule_(CONSUMABLES_SEED.types));
+  sh.getRange(2, 4, reach, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  sh.getRange('E1').setValue(CONSUMABLE_ITEMS_HELP).setFontColor(LOOK.soft).setVerticalAlignment('middle');
+  sh.setColumnWidth(5, 420);
+  if (!sh.getFilter()) sh.getRange(1, 1, sh.getMaxRows(), cols).createFilter();
+  sh.setTabColor(LOOK.accent);
+}
+
+/**
+ * What each row of the Consumables tab is. A class name in column B starts a block and its row names
+ * the specs; a group name starts a group; an empty B continues the group above. Anything else in B
+ * (the title, the help, a label the script doesn't know) belongs to no group.
+ */
+function consumablesLayout_(values) {
+  let cls = '';
+  let specs = [];
+  let group = '';
+  return values.map(function (row) {
+    const label = toText_(row[1]);
+    const id = classIdOf_(label);
+    if (id) {
+      cls = id;
+      group = '';
+      specs = row.slice(2).map(function (v) { return clean_(toText_(v), 40); });
+      return { kind: 'class', cls: cls, specs: specs, group: '', first: false };
+    }
+    if (label) {
+      group = groupKeyOf_(label);
+      return { kind: group ? 'group' : 'other', cls: cls, specs: specs, group: group, first: !!group };
+    }
+    return { kind: cls && group ? 'group' : 'other', cls: cls, specs: specs, group: group, first: false };
+  });
+}
+
+/** Empty rows between one class's last row and the next class: they get no colour. */
+function consumableGaps_(values, layout) {
+  const gaps = [];
+  let boundary = true;
+  for (let i = values.length - 1; i >= 0; i--) {
+    if (layout[i].kind === 'class') {
+      gaps[i] = false;
+      boundary = true;
+      continue;
+    }
+    const empty = values[i].every(function (v) { return toText_(v) === ''; });
+    gaps[i] = empty && boundary;
+    if (!empty) boundary = false;
+  }
+  return gaps;
+}
+
+function classIdOf_(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (!t) return '';
+  for (let i = 0; i < CLASSES.length; i++) {
+    if (t === CLASSES[i] || t === CLASS_NAMES[CLASSES[i]].toLowerCase()) return CLASSES[i];
+  }
+  return '';
+}
+
+function groupKeyOf_(text) {
+  const t = String(text || '').trim().toLowerCase().replace(/:$/, '');
+  for (let i = 0; i < CONSUMABLE_GROUPS.length; i++) {
+    if (CONSUMABLE_GROUPS[i].aliases.indexOf(t) !== -1) return CONSUMABLE_GROUPS[i].key;
+  }
+  return '';
+}
+
+/** [row, column] (0-based) of the date next to "Checked" near the top, or null. */
+function checkedCell_(values) {
+  for (let i = 0; i < Math.min(5, values.length); i++) {
+    for (let j = 0; j < values[i].length - 1; j++) {
+      if (/^(last )?checked( on)?:?$/i.test(toText_(values[i][j]))) return [i, j + 1];
+    }
+  }
+  return null;
+}
+
+/** The lists as the Consumables tab has them now, or null without the tab. */
+function readConsumables_() {
+  const sh = tab_(CONSUMABLES_TAB);
+  if (!sh) return null;
+  const values = sh.getDataRange().getValues();
+  const layout = consumablesLayout_(values);
+  const specs = {};
+  layout.forEach(function (info, i) {
+    if (!info.cls || !info.group) return;
+    for (let c = 2; c < values[i].length; c++) {
+      const spec = info.specs[c - 2];
+      const text = clean_(toText_(values[i][c]), 300);
+      if (!spec || !text) continue;
+      const key = info.cls + ':' + spec;
+      const entry = specs[key] || (specs[key] = {});
+      if (info.group === 'note') entry.note = entry.note ? entry.note + ' ' + text : text;
+      else (entry[info.group] = entry[info.group] || []).push(pickOf_(text));
+    }
+  });
+  const at = checkedCell_(values);
+  return { specs: specs, checked: at ? toDate_(values[at[0]][at[1]], sheetTimeZone_()) : '' };
+}
+
+/** Items as [name, what it does, type] plus "new" when ticked, or null without the tab. */
+function readConsumableItems_() {
+  const sh = tab_(CONSUMABLE_ITEMS_TAB);
+  if (!sh) return null;
+  const values = sh.getDataRange().getValues();
+  const at = columnsOf_(values[0] || [], CONSUMABLE_ITEM_COLUMNS);
+  const out = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const name = clean_(toText_(row[at[0]]), 80);
+    if (!name) continue;
+    const item = [name, clean_(toText_(row[at[1]]), 200), clean_(toText_(row[at[2]]), 30)];
+    if (isTicked_(row[at[3]])) item.push('new');
+    out.push(item);
+  }
+  return out;
+}
+
+/** Where each column is, found by its label; a column that isn't found keeps its usual place. */
+function columnsOf_(head, columns) {
+  const texts = head.map(function (h) { return toText_(h).toLowerCase(); });
+  return columns.map(function (c, i) {
+    const at = texts.findIndex(function (t) { return t === c.label.toLowerCase() || c.aliases.indexOf(t) !== -1; });
+    return at === -1 ? i : at;
+  });
+}
+
+function isTicked_(v) {
+  return v === true || /^(yes|y|x|new|true|1|✓|✔)$/i.test(toText_(v));
+}
+
+/** "Dark Rune or Demonic Rune" is a choice of two; a single name is just itself. */
+function pickOf_(text) {
+  const names = splitPick_(text);
+  return names.length === 1 ? names[0] : names;
+}
+
+function splitPick_(text) {
+  return String(text).split(/\s+or\s+|\s*\/\s*/i).map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function pickText_(pick) {
+  return Array.isArray(pick) ? pick.join(' or ') : String(pick);
+}
+
+/** Names match whatever the case, spacing or kind of apostrophe. */
+function itemKey_(name) {
+  return String(name || '').toLowerCase().replace(/[’‘`´]/g, '\'').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * After an edit in Consumables: names typed differently from the items list ("flask of the titans",
+ * "Sage's Tea") take its spelling, and names it doesn't know are pointed out.
+ */
+function explainConsumablesEdit_(range) {
+  const sh = range.getSheet();
+  const values = sh.getDataRange().getValues();
+  const layout = consumablesLayout_(values);
+  const known = {};
+  (readConsumableItems_() || CONSUMABLES_SEED.items).forEach(function (it) { known[itemKey_(it[0])] = it[0]; });
+  const unknown = [];
+  const top = range.getRow();
+  const left = range.getColumn();
+  for (let r = top; r < top + range.getNumRows() && r <= values.length; r++) {
+    const info = layout[r - 1];
+    if (!info.cls || !info.group || info.group === 'note') continue;
+    for (let c = Math.max(3, left); c < left + range.getNumColumns() && c <= values[r - 1].length; c++) {
+      const text = toText_(values[r - 1][c - 1]);
+      if (!text) continue;
+      const tidy = splitPick_(text).map(function (n) {
+        const hit = known[itemKey_(n)];
+        if (!hit && unknown.indexOf(n) === -1) unknown.push(n);
+        return hit || n;
+      }).join(' or ');
+      if (tidy !== text) sh.getRange(r, c).setValue(safe_(tidy));
+    }
+  }
+  if (!unknown.length) return;
+  const list = unknown.slice(0, 3).map(function (n) { return '“' + n + '”'; }).join(', ') +
+    (unknown.length > 3 ? ' and ' + (unknown.length - 3) + ' more' : '');
+  SpreadsheetApp.getActiveSpreadsheet().toast('Not in the Consumable items tab: ' + list +
+    '. Check the spelling, or add it there so the board can say what it does.', 'Consumables', 10);
+}
+
+/** Renaming an item in Consumable items renames it in the Consumables tab too. */
+function renameConsumable_(e) {
+  const range = e && e.range;
+  if (!range || range.getNumRows() !== 1 || range.getNumColumns() !== 1 || range.getRow() < 2) return;
+  const sh = range.getSheet();
+  const head = sh.getRange(1, 1, 1, Math.max(CONSUMABLE_ITEM_COLUMNS.length, sh.getLastColumn())).getValues()[0];
+  if (range.getColumn() !== columnsOf_(head, CONSUMABLE_ITEM_COLUMNS)[0] + 1) return;
+  const before = clean_(toText_(e.oldValue), 80);
+  const after = clean_(toText_(e.value), 80);
+  if (!before || !after || itemKey_(before) === itemKey_(after)) return;
+  const cons = tab_(CONSUMABLES_TAB);
+  if (!cons) return;
+  const values = cons.getDataRange().getValues();
+  const layout = consumablesLayout_(values);
+  let count = 0;
+  layout.forEach(function (info, i) {
+    if (!info.cls || !info.group || info.group === 'note') return;
+    for (let c = 2; c < values[i].length; c++) {
+      const text = toText_(values[i][c]);
+      if (!text) continue;
+      let hit = false;
+      const names = splitPick_(text).map(function (n) {
+        if (itemKey_(n) !== itemKey_(before)) return n;
+        hit = true;
+        count++;
+        return after;
+      });
+      if (hit) cons.getRange(i + 1, c + 1).setValue(safe_(names.join(' or ')));
+    }
+  });
+  if (count) {
+    SpreadsheetApp.getActiveSpreadsheet().toast('Renamed in ' + count + (count === 1 ? ' place' : ' places') +
+      ' on the Consumables tab.', 'Consumables', 5);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1613,3 +2073,372 @@ function ownerKey_(token) {
   }
   return 'h' + hex;
 }
+
+/* ------------------------------------------------------------------ */
+/* What the Consumables tabs start with                                 */
+/* ------------------------------------------------------------------ */
+
+// The same lists the board ships with in consumables.js. Once the tabs exist, officers edit them there.
+// <consumables-seed>
+const CONSUMABLES_SEED = {
+  checked: '2026-12-09',
+  types: ['Flask', 'Elixir', 'Juju', 'Food', 'Weapon', 'Potion', 'Ammo', 'Other'],
+  items: [
+    ['Flask of the Titans', '+1,200 maximum health', 'Flask'],
+    ['Flask of Supreme Power', '+150 spell damage', 'Flask'],
+    ['Flask of Distilled Wisdom', '+2,000 maximum mana', 'Flask'],
+    ['Flask of Chromatic Resistance', '+25 to all resistances, for bosses that hit with magic', 'Flask'],
+    ['Flask of Natural Aggression', 'Stamina, plus crit in Barrow Deeps and Hyjal Summit', 'Flask', 'new'],
+    ['Flask of Natural Accuracy', 'Stamina, plus hit in Barrow Deeps and Hyjal Summit', 'Flask', 'new'],
+    ['Flask of Natural Precision', 'Stamina, plus fewer dodged and parried attacks in Barrow Deeps and Hyjal Summit', 'Flask', 'new'],
+    ['Flask of Natural Swiftness', 'Stamina, plus haste in Barrow Deeps and Hyjal Summit', 'Flask', 'new'],
+    ['Elixir of the Grizzly', '+25 Strength, +2% crit', 'Elixir', 'new'],
+    ['Elixir of the Mongoose', '+25 Agility, +2% crit', 'Elixir'],
+    ['Elixir of Ferocity', '+18 Strength, +18 Agility', 'Elixir', 'new'],
+    ['Elixir of Cunning', '+25 Agility, +25 Intellect', 'Elixir', 'new'],
+    ['Elixir of Greater Agility', '+25 Agility, cheaper', 'Elixir'],
+    ['Winterfall Firewater', '+35 melee attack power', 'Elixir'],
+    ['Distilled Firewater', '+35 melee attack power', 'Elixir', 'new'],
+    ['R.O.I.D.S.', '+25 Strength', 'Elixir'],
+    ['Ground Scorpok Assay', '+25 Agility', 'Elixir'],
+    ['Greater Arcane Elixir', '+35 spell damage', 'Elixir'],
+    ['Elixir of Shadow Power', '+40 Shadow damage', 'Elixir'],
+    ['Elixir of Nature Power', '+40 Nature damage', 'Elixir', 'new'],
+    ['Elixir of the Owl', '+25 Intellect, +2% crit', 'Elixir', 'new'],
+    ['Greater Mageblood Elixir', '20 mana every 5 sec', 'Elixir', 'new'],
+    ['Greater Cleric’s Elixir', '+40 healing', 'Elixir', 'new'],
+    ['Elixir of Sages', '+25 Spirit, +2% crit', 'Elixir', 'new'],
+    ['Elixir of the Sages', '+18 Intellect, +18 Spirit', 'Elixir'],
+    ['Elixir of Greater Defense', '+450 armor', 'Elixir'],
+    ['Elixir of Greater Fortitude', '+400 maximum health', 'Elixir', 'new'],
+    ['Elixir of the Phalanx', '+400 maximum health, +500 armor', 'Elixir', 'new'],
+    ['Gift of Arthas', '+10 Shadow resistance, and attackers take more damage', 'Elixir'],
+    ['Juju Power', '+30 Strength; doesn’t stack with the Grizzly', 'Juju'],
+    ['Juju Might', '+40 attack power; doesn’t stack with Firewater', 'Juju'],
+    ['Juju Flurry', '+3% attack speed for 20 sec', 'Juju'],
+    ['Juju Guile', '+30 Intellect', 'Juju'],
+    ['Juju Escape', '+5% dodge for 10 sec', 'Juju'],
+    ['Juju Ember', '+15 Fire resistance', 'Juju'],
+    ['Juju Chill', '+15 Frost resistance', 'Juju'],
+    ['Smoked Desert Dumplings', '+20 Strength', 'Food'],
+    ['Bear Bruscitti', '+20 Strength', 'Food'],
+    ['Steaming Stag Steak', '+20 Strength', 'Food'],
+    ['Swiftstrike Steak', '+20 Agility', 'Food', 'new'],
+    ['Grilled Squid', '+1% crit (no longer Agility in Forever)', 'Food'],
+    ['Mightfish Steak', '+40 attack power', 'Food'],
+    ['Poached Sunscale Salmon', '+40 attack power, cheaper', 'Food'],
+    ['Baked Salmon', '+28 spell damage', 'Food'],
+    ['Lobster Stew', '+28 spell damage', 'Food'],
+    ['Nightfin Soup', '+22 spell damage, cheaper', 'Food'],
+    ['Sage’s Tea', 'Mana while you drink, then +44 healing', 'Food'],
+    ['Soaring Pamplona', '+20 Intellect', 'Food'],
+    ['Runn Tum Tuber Surprise', '+15 Intellect', 'Food'],
+    ['Dirge’s Kickin’ Chimaerok Chops', '+25 Stamina', 'Food'],
+    ['Savory Turtle Stew', '+20 Stamina', 'Food'],
+    ['Plated Armorfish', '+150 armor', 'Food', 'new'],
+    ['Dragonbreath Chili', 'You breathe fire at enemies you hit; stacks with food', 'Food'],
+    ['Rumsey Rum Black Label', '+15 Stamina; stacks with food', 'Food'],
+    ['Kreeg’s Stout Beatdown', '+25 Spirit, −5 Intellect; stacks with food', 'Food'],
+    ['Elemental Sharpening Stone', '+2% crit', 'Weapon'],
+    ['Dense Sharpening Stone', '+8 damage, for blades and polearms', 'Weapon'],
+    ['Dense Weightstone', '+8 damage, for maces and staves', 'Weapon'],
+    ['Brilliant Wizard Oil', '+36 spell damage and healing, +1% spell crit', 'Weapon'],
+    ['Brilliant Mana Oil', '15 mana every 5 sec, +30 healing', 'Weapon'],
+    ['Instant Poison VI', 'On the main hand', 'Weapon'],
+    ['Deadly Poison V', 'On the off hand', 'Weapon'],
+    ['Major Spellstone', '+21 Shadow damage, +2% spell haste', 'Weapon'],
+    ['Major Firestone', '+21 Fire damage, +2% spell crit', 'Weapon'],
+    ['Scroll of Imbue Precision', '+1% crit, on a staff', 'Weapon'],
+    ['Scroll of Imbue Greater Flame', '+20 Fire damage, on a staff', 'Weapon'],
+    ['Scroll of Imbue Greater Frost', '+20 Frost damage, on a staff', 'Weapon'],
+    ['Mighty Rage Potion', 'Rage, and +60 Strength for 20 sec', 'Potion'],
+    ['Major Frenzy Potion', '+80 attack power for 30 sec', 'Potion', 'new'],
+    ['Major Spellblasting Potion', '+47 spell damage for 30 sec', 'Potion', 'new'],
+    ['Major Mender’s Potion', '+88 healing for 30 sec', 'Potion', 'new'],
+    ['Major Mana Potion', '1,350 to 2,250 mana', 'Potion'],
+    ['Major Healing Potion', 'For emergencies', 'Potion'],
+    ['Major Rejuvenation Potion', 'Health and mana', 'Potion'],
+    ['Greater Stoneshield Potion', '+2,000 armor for 2 min', 'Potion'],
+    ['Free Action Potion', 'Immune to stuns and slows for 30 sec', 'Potion'],
+    ['Limited Invulnerability Potion', 'Immune to physical attacks for 6 sec', 'Potion'],
+    ['Thorium Headed Arrows', 'A full quiver every raid night', 'Ammo'],
+    ['Thorium Shells', 'A full ammo pouch every raid night', 'Ammo'],
+    ['Swiftstrike Shot', 'Made by Engineers', 'Ammo'],
+    ['Swiftfeather Arrows', 'Made by Engineers', 'Ammo'],
+    ['Doomshot', 'From dungeon bosses', 'Ammo'],
+    ['Miniature Cannon Balls', 'From dungeon bosses', 'Ammo'],
+    ['Thistle Tea', '100 energy, 5-minute cooldown', 'Other'],
+    ['Dark Rune', 'Mana for a little health, on its own cooldown', 'Other'],
+    ['Demonic Rune', 'Mana for a little health, on its own cooldown', 'Other'],
+    ['Major Healthstone', 'From a Warlock, on its own cooldown', 'Other'],
+    ['Goblin Sapper Charge', 'Engineers: damage on packs, and some to you', 'Other'],
+    ['Dense Dynamite', 'Engineers: damage on packs', 'Other'],
+    ['EZ-Thro Thorium Grenade', 'Engineers: threat on packs', 'Other', 'new'],
+    ['Flash Powder', 'For Vanish, unless you have Reagent Economy', 'Other'],
+    ['Heavy Runecloth Bandage', 'Between pulls', 'Other'],
+    ['Mana Ruby', 'Conjure one before each boss', 'Other'],
+    ['Arcane Powder', 'For Arcane Brilliance', 'Other'],
+    ['Soul Shards', 'A full stack for stones, Soulstone and summons', 'Other'],
+    ['Ankh', 'For Reincarnation, unless a Legacy talent removes the cost', 'Other'],
+    ['Druid reagents', 'For Rebirth and Gift of the Wild; keep a stack in your bags', 'Other']
+  ],
+  specs: {
+    'druid:Balance': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of Nature Power', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
+      food: [['Baked Salmon', 'Nightfin Soup']],
+      weapon: ['Brilliant Wizard Oil'],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Druid reagents']
+    },
+    'druid:Feral (Bear)': {
+      flask: [['Flask of the Titans', 'Flask of Chromatic Resistance']],
+      elixirs: ['Elixir of the Phalanx', ['Elixir of the Grizzly', 'Elixir of the Mongoose'], 'Gift of Arthas'],
+      jujus: ['Juju Power', 'Juju Escape'],
+      food: [['Dirge’s Kickin’ Chimaerok Chops', 'Plated Armorfish']],
+      weapon: [['Dense Weightstone', 'Dense Sharpening Stone']],
+      potions: ['Greater Stoneshield Potion', 'Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
+      also: ['Major Healthstone', 'EZ-Thro Thorium Grenade', 'Druid reagents'],
+      note: 'Plated Armorfish is for when you have no Stamina food. The grenade works in Bear Form.'
+    },
+    'druid:Feral (Cat)': {
+      flask: [['Flask of Natural Aggression', 'Flask of the Titans']],
+      elixirs: [['Elixir of the Mongoose', 'Elixir of the Grizzly']],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: [['Swiftstrike Steak', 'Steaming Stag Steak', 'Poached Sunscale Salmon']],
+      weapon: [['Dense Weightstone', 'Dense Sharpening Stone']],
+      potions: [['Mighty Rage Potion', 'Major Frenzy Potion'], 'Major Mana Potion'],
+      also: ['Thistle Tea', ['Dark Rune', 'Demonic Rune'], 'Druid reagents'],
+      note: 'New in Forever: cats can drink potions and elixirs and use Thistle Tea without leaving Cat Form.'
+    },
+    'druid:Restoration': {
+      flask: ['Flask of Distilled Wisdom'],
+      elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', ['Elixir of Sages', 'Elixir of the Owl']],
+      food: [['Sage’s Tea', 'Runn Tum Tuber Surprise']],
+      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      potions: ['Major Mana Potion', 'Major Rejuvenation Potion', 'Major Mender’s Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Druid reagents']
+    },
+    'hunter:Beast Mastery': {
+      flask: ['Flask of Natural Aggression'],
+      elixirs: [['Elixir of the Mongoose', 'Elixir of Greater Agility']],
+      food: ['Grilled Squid'],
+      ammo: [['Swiftstrike Shot', 'Swiftfeather Arrows', 'Doomshot', 'Miniature Cannon Balls']],
+      potions: ['Major Frenzy Potion', 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune']],
+      note: 'Your pet copies your food buff. Drink Major Frenzy Potion with Bestial Wrath.'
+    },
+    'hunter:Marksmanship': {
+      flask: ['Flask of Natural Aggression'],
+      elixirs: [['Elixir of the Mongoose', 'Elixir of Greater Agility']],
+      food: ['Grilled Squid'],
+      ammo: [['Swiftstrike Shot', 'Swiftfeather Arrows', 'Doomshot', 'Miniature Cannon Balls']],
+      potions: ['Major Frenzy Potion', 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune']],
+      note: 'Drink Major Frenzy Potion with Rapid Fire.'
+    },
+    'hunter:Survival': {
+      flask: ['Flask of Natural Precision'],
+      elixirs: ['Elixir of the Mongoose'],
+      jujus: [['Juju Might', 'Winterfall Firewater']],
+      food: ['Grilled Squid'],
+      weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
+      ammo: [['Thorium Headed Arrows', 'Thorium Shells']],
+      potions: ['Major Frenzy Potion', 'Major Mana Potion'],
+      note: 'Survival fights in melee in Forever, so the stone and Natural Precision are for your melee weapon.'
+    },
+    'mage:Arcane': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
+      food: [['Baked Salmon', 'Soaring Pamplona']],
+      weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Precision']],
+      potions: ['Major Mana Potion', 'Major Spellblasting Potion'],
+      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder'],
+      note: 'Soaring Pamplona is for long fights where you run out of mana.'
+    },
+    'mage:Fire': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
+      food: [['Baked Salmon', 'Nightfin Soup']],
+      weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Greater Flame']],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder']
+    },
+    'mage:Frost': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
+      food: [['Baked Salmon', 'Soaring Pamplona']],
+      weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Greater Frost']],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder']
+    },
+    'paladin:Holy': {
+      flask: ['Flask of Distilled Wisdom'],
+      elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir'],
+      food: [['Sage’s Tea', 'Soaring Pamplona']],
+      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      potions: ['Major Mana Potion', 'Major Mender’s Potion'],
+      also: [['Dark Rune', 'Demonic Rune']],
+      note: 'Drink Major Mender’s Potion in a burn phase.'
+    },
+    'paladin:Protection': {
+      flask: [['Flask of the Titans', 'Flask of Supreme Power']],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of Greater Defense', 'Gift of Arthas'],
+      jujus: ['Juju Escape'],
+      food: ['Baked Salmon', 'Dragonbreath Chili'],
+      weapon: ['Brilliant Wizard Oil'],
+      potions: ['Greater Stoneshield Potion', 'Major Mana Potion', 'Free Action Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Rumsey Rum Black Label'],
+      note: 'Use Flask of Supreme Power on fights where threat is the problem.'
+    },
+    'paladin:Retribution': {
+      flask: [['Flask of Supreme Power', 'Flask of Natural Precision']],
+      elixirs: ['Elixir of the Grizzly', 'Greater Arcane Elixir'],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: ['Dragonbreath Chili'],
+      weapon: ['Brilliant Wizard Oil'],
+      potions: [['Major Frenzy Potion', 'Major Spellblasting Potion'], 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune']]
+    },
+    'priest:Discipline': {
+      flask: ['Flask of Distilled Wisdom'],
+      elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', 'Elixir of the Sages'],
+      food: [['Sage’s Tea', 'Soaring Pamplona']],
+      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      potions: ['Major Mana Potion', 'Major Mender’s Potion'],
+      also: [['Dark Rune', 'Demonic Rune']]
+    },
+    'priest:Holy': {
+      flask: ['Flask of Distilled Wisdom'],
+      elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', 'Elixir of the Sages'],
+      food: [['Sage’s Tea', 'Soaring Pamplona']],
+      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      potions: ['Major Mana Potion', 'Major Mender’s Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Kreeg’s Stout Beatdown'],
+      note: 'Brilliant Wizard Oil is for short fights.'
+    },
+    'priest:Shadow': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Elixir of Shadow Power', 'Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
+      food: [['Baked Salmon', 'Nightfin Soup']],
+      weapon: ['Brilliant Wizard Oil'],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune']]
+    },
+    'rogue:Assassination': {
+      flask: ['Flask of Natural Accuracy'],
+      elixirs: [['Elixir of the Mongoose', 'Elixir of Ferocity'], 'Ground Scorpok Assay'],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: ['Grilled Squid'],
+      weapon: ['Instant Poison VI', 'Deadly Poison V', ['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
+      potions: ['Major Frenzy Potion', 'Thistle Tea', 'Major Healing Potion', 'Limited Invulnerability Potion', 'Free Action Potion'],
+      also: ['Flash Powder', 'Heavy Runecloth Bandage'],
+      note: 'In Forever a poison and a stone can share a weapon, so use both.'
+    },
+    'rogue:Combat': {
+      flask: ['Flask of Natural Accuracy'],
+      elixirs: ['Elixir of the Mongoose', 'R.O.I.D.S.'],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: [['Grilled Squid', 'Smoked Desert Dumplings']],
+      weapon: ['Instant Poison VI', 'Deadly Poison V', ['Elemental Sharpening Stone', 'Dense Sharpening Stone', 'Dense Weightstone']],
+      potions: ['Major Frenzy Potion', 'Thistle Tea', 'Free Action Potion'],
+      also: ['Flash Powder'],
+      note: 'Put a poison and a stone on both weapons: in Forever they stack. Natural Accuracy’s hit means you need less hit on your gear.'
+    },
+    'rogue:Subtlety': {
+      flask: ['Flask of Natural Accuracy'],
+      elixirs: ['Elixir of the Mongoose', 'R.O.I.D.S.'],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: [['Grilled Squid', 'Smoked Desert Dumplings']],
+      weapon: ['Instant Poison VI', 'Deadly Poison V', ['Elemental Sharpening Stone', 'Dense Sharpening Stone', 'Dense Weightstone']],
+      potions: ['Major Frenzy Potion', 'Thistle Tea', 'Free Action Potion'],
+      also: ['Flash Powder'],
+      note: 'Put a poison and a stone on both weapons: in Forever they stack.'
+    },
+    'shaman:Elemental': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Elixir of Nature Power', 'Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
+      food: [['Baked Salmon', 'Nightfin Soup']],
+      weapon: ['Brilliant Wizard Oil'],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Ankh']
+    },
+    'shaman:Enhancement': {
+      flask: [['Flask of Supreme Power', 'Flask of the Titans']],
+      elixirs: [['Elixir of the Grizzly', 'Elixir of the Mongoose']],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: [['Smoked Desert Dumplings', 'Mightfish Steak']],
+      weapon: [['Elemental Sharpening Stone', 'Dense Weightstone', 'Dense Sharpening Stone']],
+      potions: ['Major Frenzy Potion', 'Major Mana Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Ankh'],
+      note: 'The stone goes on next to Windfury Weapon. Take Flask of the Titans on new bosses where staying alive matters more.'
+    },
+    'shaman:Restoration': {
+      flask: ['Flask of Distilled Wisdom'],
+      elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', ['Elixir of the Owl', 'Elixir of Sages']],
+      food: [['Sage’s Tea', 'Runn Tum Tuber Surprise']],
+      weapon: ['Brilliant Mana Oil'],
+      potions: ['Major Mana Potion', 'Major Mender’s Potion'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Ankh'],
+      note: 'Have Sage’s Tea before every boss. Save Major Mender’s Potion for short fights with heavy damage.'
+    },
+    'warlock:Affliction': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Elixir of Shadow Power', 'Greater Arcane Elixir', 'Elixir of the Owl'],
+      food: [['Baked Salmon', 'Nightfin Soup']],
+      weapon: ['Major Spellstone', 'Brilliant Wizard Oil'],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards'],
+      note: 'The oil goes on top of your spellstone.'
+    },
+    'warlock:Demonology': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Elixir of Shadow Power'],
+      food: [['Baked Salmon', 'Lobster Stew']],
+      weapon: [['Major Spellstone', 'Major Firestone'], 'Brilliant Wizard Oil'],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards'],
+      note: 'Spellstone for a Shadow build, Firestone for Fire. The oil goes on top.'
+    },
+    'warlock:Destruction': {
+      flask: ['Flask of Supreme Power'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Elixir of Shadow Power'],
+      food: [['Baked Salmon', 'Lobster Stew']],
+      weapon: [['Major Firestone', 'Major Spellstone'], 'Brilliant Wizard Oil'],
+      potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
+      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards'],
+      note: 'Firestone first, Spellstone if you have none. The oil goes on top.'
+    },
+    'warrior:Arms': {
+      flask: [['Flask of Natural Aggression', 'Flask of Natural Accuracy', 'Flask of the Titans']],
+      elixirs: ['Elixir of the Grizzly', 'Elixir of the Mongoose'],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: [['Smoked Desert Dumplings', 'Bear Bruscitti', 'Steaming Stag Steak']],
+      weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
+      potions: ['Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite']],
+      note: 'Flask of the Titans is the pick for bosses where you take a lot of damage.'
+    },
+    'warrior:Fury': {
+      flask: [['Flask of Natural Aggression', 'Flask of Natural Accuracy', 'Flask of the Titans']],
+      elixirs: ['Elixir of the Grizzly', 'Elixir of the Mongoose'],
+      jujus: ['Juju Power', ['Juju Might', 'Distilled Firewater', 'Winterfall Firewater']],
+      food: [['Smoked Desert Dumplings', 'Bear Bruscitti', 'Steaming Stag Steak']],
+      weapon: ['Elemental Sharpening Stone'],
+      potions: ['Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite']],
+      note: 'Bring two stones, one for each weapon.'
+    },
+    'warrior:Protection': {
+      flask: [['Flask of the Titans', 'Flask of Natural Precision']],
+      elixirs: ['Elixir of Greater Defense', 'Elixir of Greater Fortitude'],
+      jujus: ['Juju Power', 'Juju Escape'],
+      food: [['Dirge’s Kickin’ Chimaerok Chops', 'Savory Turtle Stew']],
+      weapon: [['Dense Sharpening Stone', 'Dense Weightstone']],
+      potions: ['Greater Stoneshield Potion', 'Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
+      also: ['Rumsey Rum Black Label', 'Major Healthstone', 'EZ-Thro Thorium Grenade'],
+      note: 'Natural Precision is the pick when you can’t get Flask of the Titans.'
+    }
+  }
+};
+// </consumables-seed>
