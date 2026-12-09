@@ -13,12 +13,17 @@ and, apart from it, who's on the bench, tentative or can't make it. People sign 
 dragging names around in the Google Sheet, and can move a raid, change its time or swap it for the
 other raid from there too. The board follows within a minute.
 
-Below the raids, **Raid consumables** folds out to show what each class and spec brings: flask,
-elixirs, Jujus, food, weapon buffs, potions and the rest, with the items that are new in WoW Forever
-marked. It opens on the character you last signed up with, and each raid's card links to it ("What
-to bring as a Restoration Shaman"). Officers keep the lists in the Google Sheet.
+**Raid consumables** has a page of its own (`consumables.html`) showing what each class and spec
+brings: flask, elixirs, Jujus, food, weapon buffs, potions and the rest, with the items that are new
+in WoW Forever marked. The board's header links to it, and each raid's card links to your own list
+("What to bring as a Restoration Shaman"). Every list has its own link to share, such as
+`consumables.html#shaman-restoration`, and **Copy link** next to the spec's name copies it. Without
+one, the page opens on the spec you last picked there, or the character you last signed up with.
+Officers keep the lists in the Google Sheet.
 
-- **The site** (`index.html`, `styles.css`, `app.js`, `config.js`, `consumables.js`, `fonts/`, `img/`) runs on GitHub Pages.
+- **The site** runs on GitHub Pages: the board (`index.html`, `app.js`), the consumables page
+  (`consumables.html`, `consumables-page.js`, `consumables.js`), and what both share (`styles.css`,
+  `config.js`, `fonts/`, `img/`).
 - **The sign-ups** live in a Google Sheet you own. A small script (`apps-script/Code.gs`) inside the
   Sheet saves and reads them, so nobody needs an account or a login.
 
@@ -152,7 +157,7 @@ Class, Spec, Role and Status. Nobody can edit a row added by hand from the board
 - **A row without a group name belongs to the group above,** empty rows too. An empty row between
   groups keeps the tab easy to read and is there to type into; for more, insert a row inside the
   group.
-- **Nice-to-haves:** add `(Optional)` after a name (`Rum (Optional)`). The board tags it Optional.
+- **Nice-to-haves:** add `(Optional)` after a name (`Rum (Optional)`). The page tags it Optional.
 - **To take an item off,** clear its cell. To add a tip, type it in the spec's **Tip** row.
 - The groups are **Flask**, **Elixirs**, **Jujus**, **Food**, **Weapon**, **Ammo**, **Potions**,
   **Also bring** and **Tip**. Keep the class and spec names as they are: the board matches them
@@ -161,7 +166,7 @@ Class, Spec, Role and Status. Nobody can edit a row added by hand from the board
   the Titans"), and a note in the corner points out a name the items tab doesn't have.
 - **Short names work** when only one item fits: `Elixir of Phalanx` (without "the"),
   `Elixir of the Grizzly or Mongoose` (the start of the name next to it), `Free Action` (the only item
-  that starts that way) or `Rum` (the only item with that word). The board shows the item's full
+  that starts that way) or `Rum` (the only item with that word). The page shows the item's full
   name and what it does. Words that aren't an item, like `Stamina or Strength +20`, show as written.
 - **Checked** at the top is the date the lists were last checked against the guides. The board
   shows it under the lists.
@@ -171,14 +176,14 @@ board), **Type** and a **New in Forever** tick box, which puts a "New" tag on th
 under New in Forever beside the lists. To add an item, add a row here, then type its name in
 Consumables. Renaming an item here renames it in Consumables too.
 
-The board loads both tabs when it opens, and again every five minutes or when someone opens the
-section, so edits show up without a reload. **Tidy up the tabs** recolours them
+The consumables page loads both tabs when it opens, and again every five minutes or when someone
+comes back to it, so edits show up without a reload. **Tidy up the tabs** recolours them
 after you've inserted or moved rows, and never moves anything.
 
-If the board keeps showing the old lists, the web app is still on an older version of the script:
+If the page keeps showing the old lists, the web app is still on an older version of the script:
 see **Updating the script** below, step 3.
 
-`consumables.js` holds the lists a new Sheet starts with. The board also shows them in demo mode,
+`consumables.js` holds the lists a new Sheet starts with. The page also shows them in demo mode,
 while the Sheet loads, and when the Sheet runs a script from before the Consumables tabs. Its
 `rules` and `jujus` fill the boxes beside the lists. To start a tab over with these lists, delete
 it and run **Tidy up the tabs**.

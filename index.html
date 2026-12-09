@@ -14,7 +14,7 @@
   <link rel="preload" href="fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/abyss-wide.webp?v=2" as="image" type="image/webp" media="(orientation: landscape)">
   <link rel="preload" href="img/abyss-tall.webp?v=2" as="image" type="image/webp" media="(orientation: portrait)">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -39,7 +39,7 @@
       <div class="masthead-text">
         <h1 class="title" id="title">Explore the Abyss</h1>
         <p class="tagline" id="tagline">Weekly raids: Barrow Deeps on Fridays and Hyjal Summit on Sundays, both at 20:00 server time.</p>
-        <a class="masthead-link" href="#consumables" data-action="consumes"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg>Raid consumables by class and spec</a>
+        <a class="masthead-link" href="consumables.html"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg>Raid consumables by class and spec</a>
       </div>
       <div class="toolbar">
         <div class="weeks" id="weeks" role="group" aria-label="Choose a week"></div>
@@ -52,37 +52,6 @@
     <main class="board" id="board" aria-busy="true">
       <noscript><p class="board-message">This board needs JavaScript to show sign-ups.</p></noscript>
     </main>
-
-    <section class="cons" id="consumables" aria-labelledby="cons-title">
-      <h2 class="cons-heading">
-        <button class="cons-toggle" id="cons-toggle" type="button" aria-expanded="false" aria-controls="cons-panel" data-action="cons-toggle">
-          <span class="cons-mark" aria-hidden="true"><svg class="ico"><use href="#i-flask"/></svg></span>
-          <span class="cons-label">
-            <span class="cons-title" id="cons-title">Raid consumables</span>
-            <span class="cons-summary" id="cons-summary">Flasks, elixirs, Jujus and more for every class and spec</span>
-          </span>
-          <svg class="ico cons-chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </button>
-      </h2>
-      <div class="cons-panel" id="cons-panel" hidden>
-        <p class="cons-intro" id="cons-intro">What each class and spec brings to Barrow Deeps and Hyjal Summit.</p>
-        <div class="cons-pickers">
-          <fieldset class="cons-field">
-            <legend class="vh">Class</legend>
-            <div class="cons-classes" id="cons-classes"></div>
-          </fieldset>
-          <fieldset class="cons-field">
-            <legend class="vh">Spec</legend>
-            <div class="cons-specs" id="cons-specs"></div>
-          </fieldset>
-        </div>
-        <div class="cons-body">
-          <div class="cons-list" id="cons-list"></div>
-          <aside class="cons-aside" id="cons-aside" aria-label="How buffs stack, Jujus and what's new"></aside>
-        </div>
-        <p class="cons-sources" id="cons-sources"></p>
-      </div>
-    </section>
 
     <footer class="footer" id="footer"></footer>
   </div>
@@ -143,7 +112,6 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="consumables.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

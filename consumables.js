@@ -2,9 +2,9 @@
  * Raid consumables by class and spec, for Barrow Deeps and Hyjal Summit.
  *
  * Officers edit the lists in the guild sheet: the Consumables tab says what each spec brings, the
- * Consumable items tab what each item does. A live board loads them from there. This file is the
- * starting point those tabs are filled with, and what the board shows in demo mode, while the sheet
- * loads, or when the sheet runs an older script.
+ * Consumable items tab what each item does. The live consumables page loads them from there. This
+ * file is the starting point those tabs are filled with, and what the page shows in demo mode, while
+ * the sheet loads, or when the sheet runs an older script.
  *
  * items: [name, what it does, type, "new" if it's new in WoW Forever]
  * specs: what each spec brings, keyed "class:Spec" exactly as in config.js. Each group is a list

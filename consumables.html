@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Explore the Abyss raid consumables</title>
+  <meta name="description" content="What each class and spec brings to Barrow Deeps and Hyjal Summit: flasks, elixirs, Jujus, food, weapon buffs and potions, with what's new in WoW Forever.">
+  <meta property="og:title" content="Explore the Abyss raid consumables">
+  <meta property="og:description" content="What each class and spec brings to Barrow Deeps and Hyjal Summit: flasks, elixirs, Jujus, food, weapon buffs and potions, with what's new in WoW Forever.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a18">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%230a0a18'/%3E%3Cpath d='M12 3.5l6.5 2.4v5c0 4.1-2.7 7.7-6.5 9.1-3.8-1.4-6.5-5-6.5-9.1v-5z' fill='none' stroke='%238fb2ff' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/marcellus-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="img/abyss-wide.webp?v=2" as="image" type="image/webp" media="(orientation: landscape)">
+  <link rel="preload" href="img/abyss-tall.webp?v=2" as="image" type="image/webp" media="(orientation: portrait)">
+  <link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-tank" viewBox="0 0 24 24"><path d="M12 2.8l7.2 2.7v5.6c0 4.6-3 8.6-7.2 10.1-4.2-1.5-7.2-5.5-7.2-10.1V5.5z"/><path d="M12 6.4v11.2" opacity=".5"/></symbol>
+    <symbol id="i-healer" viewBox="0 0 24 24"><path d="M9.6 3.6h4.8v6h6v4.8h-6v6H9.6v-6h-6V9.6h6z"/></symbol>
+    <symbol id="i-melee" viewBox="0 0 24 24"><path d="M20.6 3.4l-.7 3.9-9.2 9.2-3.2-3.2 9.2-9.2z"/><path d="M5.4 12.3l6.3 6.3M8.6 15.4l-4.6 4.6"/></symbol>
+    <symbol id="i-ranged" viewBox="0 0 24 24"><path d="M8.6 3.4c7.2 2.4 7.2 14.8 0 17.2"/><path d="M8.6 3.4v17.2" opacity=".55"/><path d="M4 12h16.4M20.4 12l-3.1-2.6M20.4 12l-3.1 2.6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.6 21V3.8"/><path d="M5.6 4.4h11.2l-2.3 3.7 2.3 3.7H5.6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/></symbol>
+  </svg>
+
+  <div class="page">
+    <header class="masthead masthead-cons">
+      <div class="masthead-text">
+        <a class="masthead-link back-link" id="back-link" href="./"><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg>Explore the Abyss raid sign-ups</a>
+        <h1 class="title">Raid consumables</h1>
+        <p class="tagline" id="cons-intro">What each class and spec brings to Barrow Deeps and Hyjal Summit.</p>
+      </div>
+    </header>
+
+    <main class="cons" id="consumables">
+      <noscript><p class="cons-empty">This page needs JavaScript to show the lists.</p></noscript>
+      <div class="cons-pickers">
+        <fieldset class="cons-field">
+          <legend class="vh">Class</legend>
+          <div class="cons-classes" id="cons-classes"></div>
+        </fieldset>
+        <fieldset class="cons-field">
+          <legend class="vh">Spec</legend>
+          <div class="cons-specs" id="cons-specs"></div>
+        </fieldset>
+      </div>
+      <div class="cons-body">
+        <div class="cons-list" id="cons-list"></div>
+        <aside class="cons-aside" id="cons-aside" aria-label="How buffs stack, Jujus and what's new"></aside>
+      </div>
+      <p class="cons-sources" id="cons-sources"></p>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="consumables.js?v=5"></script>
+  <script src="consumables-page.js?v=5"></script>
+</body>
+</html>
