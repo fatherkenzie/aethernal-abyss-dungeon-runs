@@ -230,6 +230,12 @@ Juju Chill and the right protection potions are quick to add.
 - Links like `…/abyss-board/#2026-12-11` open that raid directly, even after it has been moved.
   Handy for Discord.
 - People in other time zones also see the start time in their own time.
+- **Sharing a line-up.** Under each raid's line-up, **Download as image** saves a picture of it to
+  post in Discord or anywhere else: the raid, its date and start time, who's in by role with their
+  specs, open spots, the bench, tentative and can't make it, any message from the Schedule, and
+  where to sign up. On phones the button says **Share as image** and opens the share sheet, so it
+  can go straight into the Discord app. **Copy for Discord** copies the same line-up as a message,
+  ready to paste (it stays under Discord's 2,000 characters by dropping specs if it must).
 
 ---
 

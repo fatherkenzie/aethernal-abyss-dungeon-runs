@@ -876,6 +876,20 @@ h3 {
   height: 15px;
 }
 
+/* under the line-up: post it elsewhere */
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+}
+
+.share-row .link-btn[disabled] {
+  color: var(--ink-2);
+  cursor: progress;
+}
+
 .lineup-needs.is-needs,
 .lineup-needs.is-over {
   color: var(--ember);
