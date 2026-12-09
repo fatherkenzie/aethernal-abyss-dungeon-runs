@@ -227,7 +227,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Soaring Pamplona"]],
       weapon: [["Brilliant Wizard Oil", "Scroll of Imbue Precision"]],
       potions: ["Major Mana Potion", "Major Spellblasting Potion"],
-      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Soaring Pamplona is for long fights where you run out of mana."
     },
     "mage:Fire": {
@@ -236,7 +236,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: [["Brilliant Wizard Oil", "Scroll of Imbue Greater Flame"]],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
     "mage:Frost": {
       flask: ["Flask of Supreme Power"],
@@ -244,7 +244,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Soaring Pamplona"]],
       weapon: [["Brilliant Wizard Oil", "Scroll of Imbue Greater Frost"]],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
 
     "paladin:Holy": {
@@ -309,7 +309,7 @@ window.BOARD_CONSUMABLES = {
       food: ["Grilled Squid"],
       weapon: ["Dense Sharpening Stone"],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Major Healing Potion", "Limited Invulnerability Potion", "Free Action Potion"],
-      also: ["Flash Powder", "Heavy Runecloth Bandage", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: ["Heavy Runecloth Bandage", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "In Forever a poison and a stone can share a weapon, so use both."
     },
     "rogue:Combat": {
@@ -319,7 +319,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Grilled Squid", "Smoked Desert Dumplings"]],
       weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Free Action Potion"],
-      also: ["Flash Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Put a poison and a stone on both weapons: in Forever they stack. Natural Accuracy’s hit means you need less hit on your gear."
     },
     "rogue:Subtlety": {
@@ -329,7 +329,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Grilled Squid", "Smoked Desert Dumplings"]],
       weapon: [["Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Free Action Potion"],
-      also: ["Flash Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Put a poison and a stone on both weapons: in Forever they stack."
     },
 
@@ -339,7 +339,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Ankh", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
     "shaman:Enhancement": {
       flask: [["Flask of Supreme Power", "Flask of the Titans"]],
@@ -348,7 +348,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Smoked Desert Dumplings", "Mightfish Steak"]],
       weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Ankh", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "The stone goes on next to Windfury Weapon. Take Flask of the Titans on new bosses where staying alive matters more."
     },
     "shaman:Restoration": {
@@ -357,7 +357,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Runn Tum Tuber Surprise"]],
       weapon: ["Brilliant Mana Oil"],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Ankh", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Have Sage’s Tea before every boss. Save Major Mender’s Potion for short fights with heavy damage."
     },
 
@@ -367,7 +367,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Major Spellstone", "Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "The oil goes on top of your spellstone."
     },
     "warlock:Demonology": {
@@ -376,7 +376,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Lobster Stew"]],
       weapon: [["Major Spellstone", "Major Firestone"], "Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Spellstone for a Shadow build, Firestone for Fire. The oil goes on top."
     },
     "warlock:Destruction": {
@@ -385,7 +385,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Lobster Stew"]],
       weapon: [["Major Firestone", "Major Spellstone"], "Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Firestone first, Spellstone if you have none. The oil goes on top."
     },
 

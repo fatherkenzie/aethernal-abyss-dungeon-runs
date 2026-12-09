@@ -1314,6 +1314,23 @@ h3 {
   color: var(--ink-2);
 }
 
+/* "Doesn't stack with the Grizzly": a warm line of its own under what the item does */
+.cons-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 2px;
+  font: var(--f-small);
+  color: var(--ember);
+}
+
+.cons-warn .ico {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+
 .cons-or {
   align-self: center;
   font: var(--f-small);

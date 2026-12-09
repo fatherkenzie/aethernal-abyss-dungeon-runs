@@ -174,7 +174,9 @@ Class, Spec, Role and Status. Nobody can edit a row added by hand from the board
 **Consumable items** has every item once: **Item**, **What it does** (shown under the name on the
 board), **Type** and a **New in Forever** tick box, which puts a "New" tag on the item and lists it
 under New in Forever beside the lists. To add an item, add a row here, then type its name in
-Consumables. Renaming an item here renames it in Consumables too.
+Consumables. Renaming an item here renames it in Consumables too. When **What it does** says what the item
+doesn't stack with, after a semicolon (`+30 Strength; doesn't stack with the Grizzly`), the page
+puts that part on a highlighted line of its own.
 
 The consumables page loads both tabs when it opens, and again every five minutes or when someone
 comes back to it, so edits show up without a reload. **Tidy up the tabs** recolours them
