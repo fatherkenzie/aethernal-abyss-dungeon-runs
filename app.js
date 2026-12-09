@@ -775,7 +775,19 @@
       html += '<button class="btn btn-primary" type="button" data-action="signup" data-key="' + n.key + '" data-focus="signup-' + n.key +
         '">Sign up for ' + esc(n.raid) + '</button>';
     }
-    return html + '</div>';
+    return html + bringLink(n) + '</div>';
+  }
+
+  /** "What to bring as a Restoration Shaman": your character on this raid, or the one you last signed up with. */
+  function bringLink(n) {
+    if (!CONS) return '';
+    const e = n.mine.find(function (x) { return x.class && x.spec; }) || store.get('profile', null);
+    const c = e && CLASSES.find(function (x) { return x.id === e.class; });
+    const spec = c && c.specs.find(function (x) { return x.name === e.spec; });
+    const who = spec ? ' as ' + (/^[AEIOU]/.test(spec.name) ? 'an ' : 'a ') + spec.name + ' ' + c.name : '';
+    return '<a class="card-link" href="#consumables" data-action="consumes"' +
+      (spec ? ' data-class="' + esc(c.id) + '" data-spec="' + esc(spec.name) + '"' : '') +
+      ' data-focus="bring-' + n.key + '">' + icon('i-flask') + 'What to bring' + esc(who) + '</a>';
   }
 
   /** A player in a list. Lists grouped by status leave out the status tag. */
@@ -1320,6 +1332,7 @@
           return;
         }
         store.set('profile', { name: data.name, class: data.class, spec: data.spec });
+        followProfile();
         closeSheet();
         let msg = signedUpText(created, data.status);
         if (skipped.length) msg += ' Skipped ' + skippedText(skipped, data) + '.';
@@ -1327,6 +1340,7 @@
       } else {
         apply(await api.write('update', Object.assign({ id: sheetState.id }, data), loadRange()));
         store.set('profile', { name: data.name, class: data.class, spec: data.spec });
+        followProfile();
         closeSheet();
         toast('Changes saved.');
       }
@@ -1412,6 +1426,127 @@
   sheet.addEventListener('close', onSheetClosed);
 
   /* ---------------------------------------------------------------- */
+  /* Raid consumables (consumables.js)                                  */
+  /* ---------------------------------------------------------------- */
+
+  const CONS = window.BOARD_CONSUMABLES && window.BOARD_CONSUMABLES.specs ? window.BOARD_CONSUMABLES : null;
+  const CONS_GROUPS = [['flask', 'Flask'], ['elixirs', 'Elixirs'], ['food', 'Food'], ['weapon', 'Weapon'], ['ammo', 'Ammo'],
+    ['potions', 'Potions'], ['also', 'Also bring']];
+  const consState = { cls: null, spec: null };
+
+  /** Picks a class and spec, falling back to the class's first spec, and remembers it. */
+  function pickConsumes(cls, spec, remember) {
+    const c = CLASSES.find(function (x) { return x.id === cls; }) || CLASSES[0];
+    if (!c) return;
+    const s = c.specs.find(function (x) { return x.name === spec; }) || c.specs[0];
+    consState.cls = c.id;
+    consState.spec = s.name;
+    if (remember) store.set('consumes', { cls: c.id, spec: s.name });
+  }
+
+  function consItem(id) {
+    const it = CONS.items[id];
+    if (!it) return '';
+    return '<span class="cons-item"><span class="cons-name">' + esc(it[0]) +
+      (it[2] === 'new' ? ' <span class="new-tag">New<span class="vh"> in Forever</span></span>' : '') + '</span>' +
+      (it[1] ? '<span class="cons-effect">' + esc(it[1]) + '</span>' : '') + '</span>';
+  }
+
+  /** A pick is one item, or [a, b] for "a or b". */
+  function consPick(pick) {
+    const ids = Array.isArray(pick) ? pick : [pick];
+    return '<li class="cons-pick">' + ids.map(consItem).join('<span class="cons-or">or</span>') + '</li>';
+  }
+
+  function consListHtml() {
+    const c = classById(consState.cls);
+    const s = c.specs.find(function (x) { return x.name === consState.spec; });
+    const data = CONS.specs[c.id + ':' + consState.spec];
+    let html = '<div class="cons-spec-head" style="--c:' + esc(c.color) + '">' + (s ? icon(ROLE_ICON[s.role]) : '') +
+      '<h3 class="cons-spec">' + esc(consState.spec + ' ' + c.name) + '</h3>' +
+      (s ? '<span class="cons-role">' + ROLE_LABEL[s.role] + '</span>' : '') + '</div>';
+    if (!data) return html + '<p class="cons-empty">No list for this spec yet.</p>';
+    html += '<dl class="cons-groups">' + CONS_GROUPS.filter(function (g) { return data[g[0]] && data[g[0]].length; }).map(function (g) {
+      return '<div class="cons-group"><dt class="cons-group-name">' + g[1] + '</dt><dd><ul class="cons-picks">' +
+        data[g[0]].map(consPick).join('') + '</ul></dd></div>';
+    }).join('') + '</dl>';
+    if (data.note) html += '<p class="cons-note">' + icon('i-flag') + '<span>' + esc(data.note) + '</span></p>';
+    return html;
+  }
+
+  function renderConsSpecs() {
+    const c = classById(consState.cls);
+    $('#cons-specs').innerHTML = c.specs.map(function (s) {
+      return '<label class="chip chip-spec"><input type="radio" name="cons-spec" value="' + esc(s.name) + '"' +
+        (consState.spec === s.name ? ' checked' : '') + '><span class="chip-face">' + icon(ROLE_ICON[s.role]) +
+        '<span class="chip-text"><span>' + esc(s.name) + '</span><small>' + ROLE_LABEL[s.role] + '</small></span></span></label>';
+    }).join('');
+  }
+
+  function renderConsumables() {
+    const root = $('#consumables');
+    if (!root) return;
+    if (!CONS || !CLASSES.length) {
+      root.hidden = true;
+      return;
+    }
+    if (!consState.cls) {
+      const saved = store.get('consumes', null) || {};
+      const profile = store.get('profile', null) || {};
+      pickConsumes(saved.cls || profile.class, saved.cls ? saved.spec : profile.spec, false);
+    }
+    if (CONS.intro) $('#cons-intro').textContent = CONS.intro;
+    $('#cons-classes').innerHTML = CLASSES.map(function (c) {
+      return '<label class="chip chip-class" style="--c:' + esc(c.color) + '"><input type="radio" name="cons-class" value="' + esc(c.id) + '"' +
+        (consState.cls === c.id ? ' checked' : '') + '><span class="chip-face"><span class="chip-swatch" aria-hidden="true"></span>' +
+        esc(c.name) + '</span></label>';
+    }).join('');
+    renderConsSpecs();
+    $('#cons-list').innerHTML = consListHtml();
+    const box = function (title, list) {
+      return list && list.length ? '<section class="cons-box"><h3 class="cons-box-title">' + title + '</h3><ul class="cons-rules">' +
+        list.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' : '';
+    };
+    $('#cons-aside').innerHTML = box('How buffs stack in Forever', CONS.rules) + box('New in Forever', CONS.newInForever);
+    const sources = (CONS.sources || []).map(function (x) {
+      return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>';
+    });
+    const when = isDateStr(CONS.checked) ? 'Checked ' + dom(CONS.checked) + ' ' + MON_LONG[mon(CONS.checked)] + ' ' + CONS.checked.slice(0, 4) : '';
+    $('#cons-sources').innerHTML = [when, sources.length ? 'Sources: ' + sources.join(', ') : ''].filter(Boolean).join('. ') +
+      (when || sources.length ? '.' : '');
+  }
+
+  $('#consumables').addEventListener('change', function (e) {
+    const t = e.target;
+    if (t.name === 'cons-class') {
+      pickConsumes(t.value, null, true);
+      renderConsSpecs();
+    } else if (t.name === 'cons-spec') {
+      pickConsumes(consState.cls, t.value, true);
+    } else return;
+    $('#cons-list').innerHTML = consListHtml();
+  });
+
+  /** Until someone picks a class here themselves, the list follows the character they last signed up with. */
+  function followProfile() {
+    if (!CONS || store.get('consumes', null)) return;
+    const profile = store.get('profile', null) || {};
+    if (profile.class === consState.cls && profile.spec === consState.spec) return;
+    pickConsumes(profile.class, profile.spec, false);
+    renderConsumables();
+  }
+
+  /** From a raid's card: show that character's list and bring the section into view. */
+  function showConsumes(cls, spec) {
+    if (cls) pickConsumes(cls, spec, true);
+    renderConsumables();
+    const head = $('#cons-title');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('#consumables').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    head.focus({ preventScroll: true });
+  }
+
+  /* ---------------------------------------------------------------- */
   /* Board interactions                                                 */
   /* ---------------------------------------------------------------- */
 
@@ -1466,6 +1601,9 @@
       if (back) back.focus();
     } else if (action === 'unsign-yes') {
       removeSignup(t.getAttribute('data-id'));
+    } else if (action === 'consumes') {
+      e.preventDefault();
+      showConsumes(t.getAttribute('data-class'), t.getAttribute('data-spec'));
     } else if (action === 'retry') {
       refresh();
     } else if (action === 'reset-demo' && api.reset) {
@@ -1508,6 +1646,7 @@
       state.selected = firstOpen(weeks()[state.week].runs);
     }
     render();
+    renderConsumables();
     refresh();
 
     // Keep countdowns and locks current, and pick up other people's sign-ups.

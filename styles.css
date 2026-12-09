@@ -191,6 +191,30 @@ h3 {
   text-shadow: 0 1px 2px rgba(4, 4, 14, 0.9), 0 0 16px rgba(4, 4, 14, 0.7);
 }
 
+.masthead-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-top: 8px;
+  font: var(--f-label);
+  color: var(--arcane-hi);
+  text-decoration: underline;
+  text-decoration-color: rgba(143, 178, 255, 0.45);
+  text-underline-offset: 4px;
+  text-shadow: 0 1px 2px rgba(4, 4, 14, 0.9), 0 0 14px rgba(4, 4, 14, 0.8);
+}
+
+.masthead-link .ico {
+  width: 19px;
+  height: 19px;
+}
+
+.masthead-link:hover {
+  color: #ffffff;
+  text-decoration-color: var(--arcane-hi);
+}
+
 .toolbar {
   display: flex;
   gap: 8px;
@@ -719,6 +743,31 @@ h3 {
   color: var(--absent);
 }
 
+.card-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  margin: -4px 0 -6px;
+  font: var(--f-small);
+  color: var(--arcane-hi);
+  text-decoration: underline;
+  text-decoration-color: rgba(143, 178, 255, 0.45);
+  text-underline-offset: 3px;
+}
+
+.card-link .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.card-link:hover {
+  color: #ffffff;
+  text-decoration-color: var(--arcane-hi);
+}
+
 .card .btn {
   width: 100%;
 }
@@ -1129,6 +1178,239 @@ h3 {
 
 .link-btn.is-danger:hover {
   color: #ffb3b3;
+}
+
+/* ------------------------------------------------------------------ */
+/* Raid consumables                                                     */
+/* ------------------------------------------------------------------ */
+
+.cons {
+  position: relative;
+  margin-top: 18px;
+  padding: 20px 16px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(26, 24, 56, 0.62) 0%, rgba(16, 15, 36, 0.76) 260px, rgba(14, 13, 32, 0.8) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 30px 70px -30px rgba(2, 2, 10, 0.95);
+  scroll-margin-top: 12px;
+}
+
+.cons[hidden] {
+  display: none;
+}
+
+.cons-head {
+  display: grid;
+  gap: 4px;
+}
+
+.cons-title {
+  font: var(--f-heading);
+  color: var(--title);
+}
+
+.cons-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.cons-intro {
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+
+.cons-pickers {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 22px;
+}
+
+.cons-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cons-classes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cons-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cons-body {
+  display: grid;
+  gap: 26px;
+}
+
+.cons-spec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.cons-spec-head .ico {
+  width: 22px;
+  height: 22px;
+  color: var(--c);
+}
+
+.cons-spec {
+  font: var(--f-heading);
+  color: var(--ink);
+}
+
+.cons-role {
+  font: var(--f-small);
+  color: var(--ink-2);
+}
+
+.cons-group {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.cons-group-name {
+  font: var(--f-label);
+  color: var(--ink-2);
+}
+
+.cons-group dd {
+  margin: 0;
+}
+
+.cons-picks {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* "a or b" sit side by side and wrap when the line runs out */
+.cons-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 12px;
+}
+
+.cons-item {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cons-name {
+  color: var(--ink);
+}
+
+.cons-effect {
+  font: var(--f-small);
+  color: var(--ink-2);
+}
+
+.cons-or {
+  align-self: center;
+  font: var(--f-small);
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.new-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 7px;
+  border: 1px solid rgba(240, 169, 147, 0.55);
+  border-radius: 9px;
+  font: var(--f-small);
+  color: var(--ember);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.cons-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 14px;
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+
+.cons-note .ico {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--ember);
+}
+
+.cons-empty {
+  padding: 14px 0;
+  color: var(--ink-2);
+}
+
+.cons-aside {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.cons-box {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cons-box-title {
+  margin-bottom: 8px;
+  font: var(--f-label);
+  color: var(--ink);
+}
+
+.cons-rules {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 1.1em;
+  font: var(--f-small);
+  color: var(--ink-2);
+}
+
+.cons-rules li::marker {
+  color: var(--ink-3);
+}
+
+.cons-sources {
+  margin-top: 18px;
+  font: var(--f-small);
+  color: var(--ink-2);
+}
+
+.cons-sources a {
+  color: var(--arcane-hi);
+  text-decoration-color: rgba(143, 178, 255, 0.45);
+  text-underline-offset: 3px;
+}
+
+.cons-sources a:hover {
+  color: #ffffff;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1604,6 +1886,20 @@ legend.field-label {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .cons-classes {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+
+  .cons-specs {
+    grid-template-columns: repeat(auto-fill, minmax(172px, 224px));
+  }
+
+  /* group names in a column on the left, picks on the right */
+  .cons-group {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 18px;
+  }
+
   .dps-open {
     grid-column: 1 / -1;
   }
@@ -1612,6 +1908,10 @@ legend.field-label {
 @media (min-width: 720px) {
   .page {
     padding-inline: 28px;
+  }
+
+  .cons {
+    padding: 26px 28px 22px;
   }
 
   .masthead {
@@ -1720,11 +2020,17 @@ legend.field-label {
   .others {
     grid-area: others;
   }
+
+  .cons-body {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+    column-gap: 40px;
+  }
 }
 
 /* Without backdrop blur, or when someone asks for less transparency, the glass turns solid. */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .board,
+  .cons,
   .weeks,
   .icon-btn,
   .toast {
@@ -1738,6 +2044,7 @@ legend.field-label {
 
 @media (prefers-reduced-transparency: reduce) {
   .board,
+  .cons,
   .weeks,
   .icon-btn,
   .toast,
