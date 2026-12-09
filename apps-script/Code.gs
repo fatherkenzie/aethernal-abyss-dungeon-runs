@@ -1363,8 +1363,8 @@ const CONSUMABLE_GROUPS = [
 ];
 const CONSUMABLES_HELP = [
   'One block per class and one column per spec. Keep those names as they are: the board matches them.',
-  'Type one item per cell, or “Item A or Item B” when either will do. A row without a group name belongs to the group above it.',
-  'To add more, insert a row inside a group. What each item does is in the Consumable items tab.'
+  'Type one item per cell, or “Item A or Item B” when either will do. Add “(Optional)” after a name for nice-to-haves. A row without a group name belongs to the group above it.',
+  'To add more, insert a row inside a group. Short names like “Mongoose” or “Free Action” work too. What each item does is in the Consumable items tab.'
 ];
 const CONSUMABLE_ITEM_COLUMNS = [
   { label: 'Item', width: 250, aliases: ['item', 'name'],
@@ -1467,13 +1467,14 @@ function seedConsumables_(sh) {
       });
       const longest = Math.max.apply(null, lists.map(function (l) { return l.length; }));
       if (g.key === 'ammo' && !longest) return; // only classes that use ammo get an Ammo row
-      const count = g.key === 'note' ? 1 : longest + 1; // one spare row to type into
+      const count = Math.max(1, longest);
       for (let i = 0; i < count; i++) {
         const row = blank();
         if (i === 0) row[1] = g.label;
         lists.forEach(function (l, j) { if (l[i] !== undefined) row[2 + j] = safe_(pickText_(l[i])); });
         rows.push(row);
       }
+      if (g.key !== 'note') rows.push(blank()); // room between groups, and an empty row to type into
     });
   });
   sh.getRange('B:F').setNumberFormat('@');
@@ -1725,16 +1726,76 @@ function itemKey_(name) {
   return String(name || '').toLowerCase().replace(/[’‘`´]/g, '\'').replace(/\s+/g, ' ').trim();
 }
 
+const OPTIONAL_MARK = /\s*[(\[]\s*(optional|opt\.?)\s*[)\]]\s*$/i;
+
+/** "Rum (Optional)" is Rum, marked optional. */
+function splitOptional_(name) {
+  const s = String(name || '');
+  const m = OPTIONAL_MARK.exec(s);
+  return m ? { name: s.slice(0, m.index).trim(), optional: true } : { name: s.trim(), optional: false };
+}
+
+function looseKey_(name) {
+  return itemKey_(name).replace(/\b(the|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** The items by exact name, by name without "the" and "of", and by each word (when only one item has it). */
+function itemIndex_(items) {
+  const idx = { exact: {}, loose: {}, word: {}, list: [] };
+  const claim = function (map, key, it) { map[key] = key in map && map[key] !== it ? null : it; };
+  (items || []).forEach(function (it) {
+    const key = itemKey_(it[0]);
+    if (!key || idx.exact[key]) return;
+    idx.exact[key] = it;
+    idx.list.push(it);
+    claim(idx.loose, looseKey_(it[0]), it);
+    key.split(' ').forEach(function (w) { if (w.length > 2) claim(idx.word, w, it); });
+  });
+  return idx;
+}
+
+/**
+ * The item a name in the Consumables tab means, as the board finds it: the exact name; the name
+ * without "the" and "of" ("Elixir of Phalanx"); the start of the name next to it ("Elixir of the
+ * Grizzly or Mongoose"); the only item that starts with those words ("Free Action"); the only item
+ * with that one word in its name ("Rum"). exact says whether it was the first. Null if none.
+ */
+function findItem_(idx, name, others) {
+  const key = itemKey_(name);
+  if (!key) return null;
+  const own = function (k) { return Object.prototype.hasOwnProperty.call(idx.exact, k) ? idx.exact[k] : null; };
+  const loose = function (n) {
+    const k = looseKey_(n);
+    return k && Object.prototype.hasOwnProperty.call(idx.loose, k) ? idx.loose[k] : null;
+  };
+  if (own(key)) return { item: own(key), exact: true };
+  let hit = loose(name);
+  (others || []).some(function (o) {
+    if (hit) return true;
+    const next = own(itemKey_(o)) || loose(o);
+    if (!next) return false;
+    const words = next[0].split(' ');
+    for (let cut = 1; cut < words.length && !hit; cut++) hit = own(itemKey_(words.slice(0, words.length - cut).join(' ') + ' ' + name));
+    return !!hit;
+  });
+  if (!hit) {
+    const starts = idx.list.filter(function (it) { return itemKey_(it[0]).indexOf(key + ' ') === 0; });
+    if (starts.length === 1) hit = starts[0];
+  }
+  if (!hit && key.indexOf(' ') === -1 && Object.prototype.hasOwnProperty.call(idx.word, key)) hit = idx.word[key];
+  return hit ? { item: hit, exact: false } : null;
+}
+
 /**
  * After an edit in Consumables: names typed differently from the items list ("flask of the titans",
- * "Sage's Tea") take its spelling, and names it doesn't know are pointed out.
+ * "Sage's Tea") take its spelling, short names it can place ("Mongoose") stay as typed, and names it
+ * doesn't know are pointed out. "(Optional)" after a name is kept.
  */
 function explainConsumablesEdit_(range) {
   const sh = range.getSheet();
   const values = sh.getDataRange().getValues();
   const layout = consumablesLayout_(values);
-  const known = {};
-  (readConsumableItems_() || CONSUMABLES_SEED.items).forEach(function (it) { known[itemKey_(it[0])] = it[0]; });
+  const idx = itemIndex_(readConsumableItems_() || CONSUMABLES_SEED.items);
   const unknown = [];
   const top = range.getRow();
   const left = range.getColumn();
@@ -1744,10 +1805,17 @@ function explainConsumablesEdit_(range) {
     for (let c = Math.max(3, left); c < left + range.getNumColumns() && c <= values[r - 1].length; c++) {
       const text = toText_(values[r - 1][c - 1]);
       if (!text) continue;
-      const tidy = splitPick_(text).map(function (n) {
-        const hit = known[itemKey_(n)];
-        if (!hit && unknown.indexOf(n) === -1) unknown.push(n);
-        return hit || n;
+      const parts = splitPick_(text).map(splitOptional_);
+      const names = parts.map(function (p) { return p.name; });
+      const found = names.map(function (n) {
+        return findItem_(idx, n, names.filter(function (o) { return o !== n; }));
+      });
+      // "Stamina or Strength +20": nothing to look up, so nothing to point out either.
+      if (!found.some(Boolean) && names.length > 1) continue;
+      const tidy = parts.map(function (p, i) {
+        const hit = found[i];
+        if (!hit && p.name && unknown.indexOf(p.name) === -1) unknown.push(p.name);
+        return (hit && hit.exact ? hit.item[0] : p.name) + (p.optional ? ' (Optional)' : '');
       }).join(' or ');
       if (tidy !== text) sh.getRange(r, c).setValue(safe_(tidy));
     }
@@ -1781,10 +1849,11 @@ function renameConsumable_(e) {
       if (!text) continue;
       let hit = false;
       const names = splitPick_(text).map(function (n) {
-        if (itemKey_(n) !== itemKey_(before)) return n;
+        const p = splitOptional_(n);
+        if (itemKey_(p.name) !== itemKey_(before)) return n;
         hit = true;
         count++;
-        return after;
+        return after + (p.optional ? ' (Optional)' : '');
       });
       if (hit) cons.getRange(i + 1, c + 1).setValue(safe_(names.join(' or ')));
     }
@@ -2133,6 +2202,7 @@ const CONSUMABLES_SEED = {
     ['Elixir of Sages', '+25 Spirit, +2% crit', 'Elixir', 'new'],
     ['Elixir of the Sages', '+18 Intellect, +18 Spirit', 'Elixir'],
     ['Elixir of Greater Defense', '+450 armor', 'Elixir'],
+    ['Elixir of Fortitude', '+200 maximum health', 'Elixir', 'new'],
     ['Elixir of Greater Fortitude', '+400 maximum health', 'Elixir', 'new'],
     ['Elixir of the Phalanx', '+400 maximum health, +500 armor', 'Elixir', 'new'],
     ['Gift of Arthas', '+10 Shadow resistance, and attackers take more damage', 'Elixir'],
@@ -2212,16 +2282,16 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Nightfin Soup']],
       weapon: ['Brilliant Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Druid reagents']
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'druid:Feral (Bear)': {
       flask: [['Flask of the Titans', 'Flask of Chromatic Resistance']],
-      elixirs: ['Elixir of the Phalanx', ['Elixir of the Grizzly', 'Elixir of the Mongoose'], 'Gift of Arthas'],
-      jujus: ['Juju Power', 'Juju Escape'],
+      elixirs: ['Elixir of the Phalanx', ['Elixir of the Grizzly', 'Elixir of the Mongoose']],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Dirge’s Kickin’ Chimaerok Chops', 'Plated Armorfish']],
       weapon: [['Dense Weightstone', 'Dense Sharpening Stone']],
       potions: ['Greater Stoneshield Potion', 'Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
-      also: ['Major Healthstone', 'EZ-Thro Thorium Grenade', 'Druid reagents'],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Plated Armorfish is for when you have no Stamina food. The grenade works in Bear Form.'
     },
     'druid:Feral (Cat)': {
@@ -2231,7 +2301,7 @@ const CONSUMABLES_SEED = {
       food: [['Swiftstrike Steak', 'Steaming Stag Steak', 'Poached Sunscale Salmon']],
       weapon: [['Dense Weightstone', 'Dense Sharpening Stone']],
       potions: [['Mighty Rage Potion', 'Major Frenzy Potion'], 'Major Mana Potion'],
-      also: ['Thistle Tea', ['Dark Rune', 'Demonic Rune'], 'Druid reagents'],
+      also: ['Thistle Tea', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'New in Forever: cats can drink potions and elixirs and use Thistle Tea without leaving Cat Form.'
     },
     'druid:Restoration': {
@@ -2240,34 +2310,35 @@ const CONSUMABLES_SEED = {
       food: [['Sage’s Tea', 'Runn Tum Tuber Surprise']],
       weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Rejuvenation Potion', 'Major Mender’s Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Druid reagents']
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'hunter:Beast Mastery': {
       flask: ['Flask of Natural Aggression'],
-      elixirs: [['Elixir of the Mongoose', 'Elixir of Greater Agility']],
+      elixirs: ['Elixir of the Mongoose', 'Elixir of Fortitude (Optional)'],
       food: ['Grilled Squid'],
-      ammo: [['Swiftstrike Shot', 'Swiftfeather Arrows', 'Doomshot', 'Miniature Cannon Balls']],
+      ammo: [['Swiftstrike Shot', 'Swiftfeather Arrows', 'Doomshot']],
       potions: ['Major Frenzy Potion', 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune']],
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Your pet copies your food buff. Drink Major Frenzy Potion with Bestial Wrath.'
     },
     'hunter:Marksmanship': {
       flask: ['Flask of Natural Aggression'],
-      elixirs: [['Elixir of the Mongoose', 'Elixir of Greater Agility']],
+      elixirs: ['Elixir of the Mongoose', 'Elixir of Fortitude (Optional)'],
       food: ['Grilled Squid'],
-      ammo: [['Swiftstrike Shot', 'Swiftfeather Arrows', 'Doomshot', 'Miniature Cannon Balls']],
+      ammo: [['Swiftstrike Shot', 'Swiftfeather Arrows', 'Doomshot']],
       potions: ['Major Frenzy Potion', 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune']],
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Drink Major Frenzy Potion with Rapid Fire.'
     },
     'hunter:Survival': {
       flask: ['Flask of Natural Precision'],
-      elixirs: ['Elixir of the Mongoose'],
+      elixirs: ['Elixir of the Mongoose', 'Elixir of Fortitude (Optional)'],
       jujus: [['Juju Might', 'Winterfall Firewater']],
       food: ['Grilled Squid'],
       weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
       ammo: [['Thorium Headed Arrows', 'Thorium Shells']],
       potions: ['Major Frenzy Potion', 'Major Mana Potion'],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Survival fights in melee in Forever, so the stone and Natural Precision are for your melee weapon.'
     },
     'mage:Arcane': {
@@ -2276,7 +2347,7 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Soaring Pamplona']],
       weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Precision']],
       potions: ['Major Mana Potion', 'Major Spellblasting Potion'],
-      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder'],
+      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Soaring Pamplona is for long fights where you run out of mana.'
     },
     'mage:Fire': {
@@ -2285,7 +2356,7 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Nightfin Soup']],
       weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Greater Flame']],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder']
+      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'mage:Frost': {
       flask: ['Flask of Supreme Power'],
@@ -2293,7 +2364,7 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Soaring Pamplona']],
       weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Greater Frost']],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder']
+      also: ['Mana Ruby', ['Dark Rune', 'Demonic Rune'], 'Arcane Powder', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'paladin:Holy': {
       flask: ['Flask of Distilled Wisdom'],
@@ -2301,27 +2372,27 @@ const CONSUMABLES_SEED = {
       food: [['Sage’s Tea', 'Soaring Pamplona']],
       weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
-      also: [['Dark Rune', 'Demonic Rune']],
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Drink Major Mender’s Potion in a burn phase.'
     },
     'paladin:Protection': {
       flask: [['Flask of the Titans', 'Flask of Supreme Power']],
-      elixirs: ['Greater Arcane Elixir', 'Elixir of Greater Defense', 'Gift of Arthas'],
-      jujus: ['Juju Escape'],
-      food: ['Baked Salmon', 'Dragonbreath Chili'],
+      elixirs: ['Greater Arcane Elixir', 'Elixir of the Phalanx', 'Elixir of the Mongoose'],
+      jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
+      food: ['Baked Salmon', 'Dragonbreath Chili (Optional)'],
       weapon: ['Brilliant Wizard Oil'],
       potions: ['Greater Stoneshield Potion', 'Major Mana Potion', 'Free Action Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Rumsey Rum Black Label'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Rumsey Rum Black Label', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Use Flask of Supreme Power on fights where threat is the problem.'
     },
     'paladin:Retribution': {
       flask: [['Flask of Supreme Power', 'Flask of Natural Precision']],
-      elixirs: ['Elixir of the Grizzly', 'Greater Arcane Elixir'],
+      elixirs: [['Elixir of the Grizzly', 'Elixir of the Mongoose'], 'Greater Arcane Elixir'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
-      food: ['Dragonbreath Chili'],
+      food: ['Dragonbreath Chili (Optional)'],
       weapon: ['Brilliant Wizard Oil'],
       potions: [['Major Frenzy Potion', 'Major Spellblasting Potion'], 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune']]
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'priest:Discipline': {
       flask: ['Flask of Distilled Wisdom'],
@@ -2329,7 +2400,7 @@ const CONSUMABLES_SEED = {
       food: [['Sage’s Tea', 'Soaring Pamplona']],
       weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
-      also: [['Dark Rune', 'Demonic Rune']]
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'priest:Holy': {
       flask: ['Flask of Distilled Wisdom'],
@@ -2337,7 +2408,7 @@ const CONSUMABLES_SEED = {
       food: [['Sage’s Tea', 'Soaring Pamplona']],
       weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Kreeg’s Stout Beatdown'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Kreeg’s Stout Beatdown', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Brilliant Wizard Oil is for short fights.'
     },
     'priest:Shadow': {
@@ -2346,16 +2417,16 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Nightfin Soup']],
       weapon: ['Brilliant Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune']]
+      also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'rogue:Assassination': {
       flask: ['Flask of Natural Accuracy'],
       elixirs: [['Elixir of the Mongoose', 'Elixir of Ferocity'], 'Ground Scorpok Assay'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: ['Grilled Squid'],
-      weapon: ['Instant Poison VI', 'Deadly Poison V', ['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
+      weapon: ['Dense Sharpening Stone'],
       potions: ['Major Frenzy Potion', 'Thistle Tea', 'Major Healing Potion', 'Limited Invulnerability Potion', 'Free Action Potion'],
-      also: ['Flash Powder', 'Heavy Runecloth Bandage'],
+      also: ['Flash Powder', 'Heavy Runecloth Bandage', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'In Forever a poison and a stone can share a weapon, so use both.'
     },
     'rogue:Combat': {
@@ -2363,9 +2434,9 @@ const CONSUMABLES_SEED = {
       elixirs: ['Elixir of the Mongoose', 'R.O.I.D.S.'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Grilled Squid', 'Smoked Desert Dumplings']],
-      weapon: ['Instant Poison VI', 'Deadly Poison V', ['Elemental Sharpening Stone', 'Dense Sharpening Stone', 'Dense Weightstone']],
+      weapon: [['Dense Sharpening Stone', 'Dense Weightstone']],
       potions: ['Major Frenzy Potion', 'Thistle Tea', 'Free Action Potion'],
-      also: ['Flash Powder'],
+      also: ['Flash Powder', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Put a poison and a stone on both weapons: in Forever they stack. Natural Accuracy’s hit means you need less hit on your gear.'
     },
     'rogue:Subtlety': {
@@ -2373,9 +2444,9 @@ const CONSUMABLES_SEED = {
       elixirs: ['Elixir of the Mongoose', 'R.O.I.D.S.'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Grilled Squid', 'Smoked Desert Dumplings']],
-      weapon: ['Instant Poison VI', 'Deadly Poison V', ['Elemental Sharpening Stone', 'Dense Sharpening Stone', 'Dense Weightstone']],
+      weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone', 'Dense Weightstone']],
       potions: ['Major Frenzy Potion', 'Thistle Tea', 'Free Action Potion'],
-      also: ['Flash Powder'],
+      also: ['Flash Powder', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Put a poison and a stone on both weapons: in Forever they stack.'
     },
     'shaman:Elemental': {
@@ -2384,16 +2455,16 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Nightfin Soup']],
       weapon: ['Brilliant Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Ankh']
+      also: [['Dark Rune', 'Demonic Rune'], 'Ankh', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'shaman:Enhancement': {
       flask: [['Flask of Supreme Power', 'Flask of the Titans']],
       elixirs: [['Elixir of the Grizzly', 'Elixir of the Mongoose']],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Smoked Desert Dumplings', 'Mightfish Steak']],
-      weapon: [['Elemental Sharpening Stone', 'Dense Weightstone', 'Dense Sharpening Stone']],
+      weapon: [['Dense Weightstone', 'Dense Sharpening Stone']],
       potions: ['Major Frenzy Potion', 'Major Mana Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Ankh'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Ankh', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'The stone goes on next to Windfury Weapon. Take Flask of the Titans on new bosses where staying alive matters more.'
     },
     'shaman:Restoration': {
@@ -2402,7 +2473,7 @@ const CONSUMABLES_SEED = {
       food: [['Sage’s Tea', 'Runn Tum Tuber Surprise']],
       weapon: ['Brilliant Mana Oil'],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
-      also: [['Dark Rune', 'Demonic Rune'], 'Ankh'],
+      also: [['Dark Rune', 'Demonic Rune'], 'Ankh', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Have Sage’s Tea before every boss. Save Major Mender’s Potion for short fights with heavy damage.'
     },
     'warlock:Affliction': {
@@ -2411,7 +2482,7 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Nightfin Soup']],
       weapon: ['Major Spellstone', 'Brilliant Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards'],
+      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'The oil goes on top of your spellstone.'
     },
     'warlock:Demonology': {
@@ -2420,7 +2491,7 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Lobster Stew']],
       weapon: [['Major Spellstone', 'Major Firestone'], 'Brilliant Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards'],
+      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Spellstone for a Shadow build, Firestone for Fire. The oil goes on top.'
     },
     'warlock:Destruction': {
@@ -2429,37 +2500,37 @@ const CONSUMABLES_SEED = {
       food: [['Baked Salmon', 'Lobster Stew']],
       weapon: [['Major Firestone', 'Major Spellstone'], 'Brilliant Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
-      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards'],
+      also: ['Major Healthstone', ['Dark Rune', 'Demonic Rune'], 'Soul Shards', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Firestone first, Spellstone if you have none. The oil goes on top.'
     },
     'warrior:Arms': {
       flask: [['Flask of Natural Aggression', 'Flask of Natural Accuracy', 'Flask of the Titans']],
-      elixirs: ['Elixir of the Grizzly', 'Elixir of the Mongoose'],
+      elixirs: ['Elixir of Fortitude (Optional)', 'Elixir of the Mongoose'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Smoked Desert Dumplings', 'Bear Bruscitti', 'Steaming Stag Steak']],
       weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
       potions: ['Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
-      also: [['Goblin Sapper Charge', 'Dense Dynamite']],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade'], 'Rumsey Rum Black Label (Optional)'],
       note: 'Flask of the Titans is the pick for bosses where you take a lot of damage.'
     },
     'warrior:Fury': {
       flask: [['Flask of Natural Aggression', 'Flask of Natural Accuracy', 'Flask of the Titans']],
-      elixirs: ['Elixir of the Grizzly', 'Elixir of the Mongoose'],
+      elixirs: ['Elixir of Fortitude (Optional)', 'Elixir of the Mongoose'],
       jujus: ['Juju Power', ['Juju Might', 'Distilled Firewater', 'Winterfall Firewater']],
       food: [['Smoked Desert Dumplings', 'Bear Bruscitti', 'Steaming Stag Steak']],
       weapon: ['Elemental Sharpening Stone'],
       potions: ['Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
-      also: [['Goblin Sapper Charge', 'Dense Dynamite']],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade'], 'Rumsey Rum Black Label (Optional)'],
       note: 'Bring two stones, one for each weapon.'
     },
     'warrior:Protection': {
       flask: [['Flask of the Titans', 'Flask of Natural Precision']],
-      elixirs: ['Elixir of Greater Defense', 'Elixir of Greater Fortitude'],
-      jujus: ['Juju Power', 'Juju Escape'],
-      food: [['Dirge’s Kickin’ Chimaerok Chops', 'Savory Turtle Stew']],
+      elixirs: ['Elixir of the Phalanx', 'Elixir of the Mongoose'],
+      jujus: ['Juju Power'],
+      food: [['Stamina', 'Strength +20']],
       weapon: [['Dense Sharpening Stone', 'Dense Weightstone']],
       potions: ['Greater Stoneshield Potion', 'Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
-      also: ['Rumsey Rum Black Label', 'Major Healthstone', 'EZ-Thro Thorium Grenade'],
+      also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade'], 'Rumsey Rum Black Label'],
       note: 'Natural Precision is the pick when you can’t get Flask of the Titans.'
     }
   }

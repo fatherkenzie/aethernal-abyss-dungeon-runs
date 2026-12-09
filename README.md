@@ -149,14 +149,20 @@ Class, Spec, Role and Status. Nobody can edit a row added by hand from the board
 
 - **One item per cell.** Write `Item A or Item B` when either will do; the board shows them side by
   side with "or" between.
-- **A row without a group name belongs to the group above.** Every group ends with an empty row to
-  type into; for more, insert a row inside the group.
+- **A row without a group name belongs to the group above,** empty rows too. An empty row between
+  groups keeps the tab easy to read and is there to type into; for more, insert a row inside the
+  group.
+- **Nice-to-haves:** add `(Optional)` after a name (`Rum (Optional)`). The board tags it Optional.
 - **To take an item off,** clear its cell. To add a tip, type it in the spec's **Tip** row.
 - The groups are **Flask**, **Elixirs**, **Jujus**, **Food**, **Weapon**, **Ammo**, **Potions**,
   **Also bring** and **Tip**. Keep the class and spec names as they are: the board matches them
   with `config.js`.
 - Names take the spelling of the items tab as you type them ("flask of the titans" becomes "Flask of
   the Titans"), and a note in the corner points out a name the items tab doesn't have.
+- **Short names work** when only one item fits: `Elixir of Phalanx` (without "the"),
+  `Elixir of the Grizzly or Mongoose` (the start of the name next to it), `Free Action` (the only item
+  that starts that way) or `Rum` (the only item with that word). The board shows the item's full
+  name and what it does. Words that aren't an item, like `Stamina or Strength +20`, show as written.
 - **Checked** at the top is the date the lists were last checked against the guides. The board
   shows it under the lists.
 
@@ -165,8 +171,12 @@ board), **Type** and a **New in Forever** tick box, which puts a "New" tag on th
 under New in Forever beside the lists. To add an item, add a row here, then type its name in
 Consumables. Renaming an item here renames it in Consumables too.
 
-The board loads both tabs when it opens. **Tidy up the tabs** recolours them after you've inserted
-or moved rows, and never moves anything.
+The board loads both tabs when it opens, and again every five minutes or when someone opens the
+section, so edits show up without a reload. **Tidy up the tabs** recolours them
+after you've inserted or moved rows, and never moves anything.
+
+If the board keeps showing the old lists, the web app is still on an older version of the script:
+see **Updating the script** below, step 3.
 
 `consumables.js` holds the lists a new Sheet starts with. The board also shows them in demo mode,
 while the Sheet loads, and when the Sheet runs a script from before the Consumables tabs. Its

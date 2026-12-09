@@ -1412,6 +1412,19 @@ h3 {
   vertical-align: 1px;
 }
 
+/* nice to have: quieter than "New" */
+.opt-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--edge-strong);
+  border-radius: 9px;
+  font: var(--f-small);
+  color: var(--ink-2);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
 .cons-note {
   display: flex;
   align-items: flex-start;

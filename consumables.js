@@ -10,10 +10,12 @@
  * specs: what each spec brings, keyed "class:Spec" exactly as in config.js. Each group is a list
  *        of picks by item name; a pick in [brackets] means "one of these".
  *
- * Checked on 9 December 2026 against ConquestCapped's WoW Forever spec guides (what each spec uses;
- * RankedBoost for the Hunters' flask), Icy Veins' Forever guides and Wowhead (the Jujus, and which
- * of them stack), and the Warcraft Wiki and Metaforge (which items are new in Forever). Guides
- * disagree on the exact size of the Natural flask bonuses, so they're described without numbers.
+ * The lists follow the officers' Consumables tab as of 9 December 2026: "(Optional)" after a name
+ * marks a nice-to-have, and a pick no item matches ("Stamina or Strength +20") shows as written.
+ * Items were checked against ConquestCapped's WoW Forever spec guides, Icy Veins' Forever guides and
+ * Wowhead (the Jujus, and which of them stack), and the Warcraft Wiki and Metaforge (which items are
+ * new in Forever). Guides disagree on the exact size of the Natural flask bonuses, so they're
+ * described without numbers.
  */
 window.BOARD_CONSUMABLES = {
   checked: "2026-12-09",
@@ -59,7 +61,6 @@ window.BOARD_CONSUMABLES = {
     ["Flask of Natural Accuracy", "Stamina, plus hit in Barrow Deeps and Hyjal Summit", "Flask", "new"],
     ["Flask of Natural Precision", "Stamina, plus fewer dodged and parried attacks in Barrow Deeps and Hyjal Summit", "Flask", "new"],
     ["Flask of Natural Swiftness", "Stamina, plus haste in Barrow Deeps and Hyjal Summit", "Flask", "new"],
-
     ["Elixir of the Grizzly", "+25 Strength, +2% crit", "Elixir", "new"],
     ["Elixir of the Mongoose", "+25 Agility, +2% crit", "Elixir"],
     ["Elixir of Ferocity", "+18 Strength, +18 Agility", "Elixir", "new"],
@@ -78,10 +79,10 @@ window.BOARD_CONSUMABLES = {
     ["Elixir of Sages", "+25 Spirit, +2% crit", "Elixir", "new"],
     ["Elixir of the Sages", "+18 Intellect, +18 Spirit", "Elixir"],
     ["Elixir of Greater Defense", "+450 armor", "Elixir"],
+    ["Elixir of Fortitude", "+200 maximum health", "Elixir", "new"],
     ["Elixir of Greater Fortitude", "+400 maximum health", "Elixir", "new"],
     ["Elixir of the Phalanx", "+400 maximum health, +500 armor", "Elixir", "new"],
     ["Gift of Arthas", "+10 Shadow resistance, and attackers take more damage", "Elixir"],
-
     ["Juju Power", "+30 Strength; doesn’t stack with the Grizzly", "Juju"],
     ["Juju Might", "+40 attack power; doesn’t stack with Firewater", "Juju"],
     ["Juju Flurry", "+3% attack speed for 20 sec", "Juju"],
@@ -89,7 +90,6 @@ window.BOARD_CONSUMABLES = {
     ["Juju Escape", "+5% dodge for 10 sec", "Juju"],
     ["Juju Ember", "+15 Fire resistance", "Juju"],
     ["Juju Chill", "+15 Frost resistance", "Juju"],
-
     ["Smoked Desert Dumplings", "+20 Strength", "Food"],
     ["Bear Bruscitti", "+20 Strength", "Food"],
     ["Steaming Stag Steak", "+20 Strength", "Food"],
@@ -109,7 +109,6 @@ window.BOARD_CONSUMABLES = {
     ["Dragonbreath Chili", "You breathe fire at enemies you hit; stacks with food", "Food"],
     ["Rumsey Rum Black Label", "+15 Stamina; stacks with food", "Food"],
     ["Kreeg’s Stout Beatdown", "+25 Spirit, −5 Intellect; stacks with food", "Food"],
-
     ["Elemental Sharpening Stone", "+2% crit", "Weapon"],
     ["Dense Sharpening Stone", "+8 damage, for blades and polearms", "Weapon"],
     ["Dense Weightstone", "+8 damage, for maces and staves", "Weapon"],
@@ -122,7 +121,6 @@ window.BOARD_CONSUMABLES = {
     ["Scroll of Imbue Precision", "+1% crit, on a staff", "Weapon"],
     ["Scroll of Imbue Greater Flame", "+20 Fire damage, on a staff", "Weapon"],
     ["Scroll of Imbue Greater Frost", "+20 Frost damage, on a staff", "Weapon"],
-
     ["Mighty Rage Potion", "Rage, and +60 Strength for 20 sec", "Potion"],
     ["Major Frenzy Potion", "+80 attack power for 30 sec", "Potion", "new"],
     ["Major Spellblasting Potion", "+47 spell damage for 30 sec", "Potion", "new"],
@@ -133,14 +131,12 @@ window.BOARD_CONSUMABLES = {
     ["Greater Stoneshield Potion", "+2,000 armor for 2 min", "Potion"],
     ["Free Action Potion", "Immune to stuns and slows for 30 sec", "Potion"],
     ["Limited Invulnerability Potion", "Immune to physical attacks for 6 sec", "Potion"],
-
     ["Thorium Headed Arrows", "A full quiver every raid night", "Ammo"],
     ["Thorium Shells", "A full ammo pouch every raid night", "Ammo"],
     ["Swiftstrike Shot", "Made by Engineers", "Ammo"],
     ["Swiftfeather Arrows", "Made by Engineers", "Ammo"],
     ["Doomshot", "From dungeon bosses", "Ammo"],
     ["Miniature Cannon Balls", "From dungeon bosses", "Ammo"],
-
     ["Thistle Tea", "100 energy, 5-minute cooldown", "Other"],
     ["Dark Rune", "Mana for a little health, on its own cooldown", "Other"],
     ["Demonic Rune", "Mana for a little health, on its own cooldown", "Other"],
@@ -164,16 +160,16 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Druid reagents"]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
     "druid:Feral (Bear)": {
       flask: [["Flask of the Titans", "Flask of Chromatic Resistance"]],
-      elixirs: ["Elixir of the Phalanx", ["Elixir of the Grizzly", "Elixir of the Mongoose"], "Gift of Arthas"],
-      jujus: ["Juju Power", "Juju Escape"],
+      elixirs: ["Elixir of the Phalanx", ["Elixir of the Grizzly", "Elixir of the Mongoose"]],
+      jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
       food: [["Dirge’s Kickin’ Chimaerok Chops", "Plated Armorfish"]],
       weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: ["Greater Stoneshield Potion", "Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: ["Major Healthstone", "EZ-Thro Thorium Grenade", "Druid reagents"],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Plated Armorfish is for when you have no Stamina food. The grenade works in Bear Form."
     },
     "druid:Feral (Cat)": {
@@ -183,7 +179,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Swiftstrike Steak", "Steaming Stag Steak", "Poached Sunscale Salmon"]],
       weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: [["Mighty Rage Potion", "Major Frenzy Potion"], "Major Mana Potion"],
-      also: ["Thistle Tea", ["Dark Rune", "Demonic Rune"], "Druid reagents"],
+      also: ["Thistle Tea", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "New in Forever: cats can drink potions and elixirs and use Thistle Tea without leaving Cat Form."
     },
     "druid:Restoration": {
@@ -192,35 +188,36 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Runn Tum Tuber Surprise"]],
       weapon: [["Brilliant Mana Oil", "Brilliant Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Rejuvenation Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Druid reagents"]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
 
     "hunter:Beast Mastery": {
       flask: ["Flask of Natural Aggression"],
-      elixirs: [["Elixir of the Mongoose", "Elixir of Greater Agility"]],
+      elixirs: ["Elixir of the Mongoose", "Elixir of Fortitude (Optional)"],
       food: ["Grilled Squid"],
-      ammo: [["Swiftstrike Shot", "Swiftfeather Arrows", "Doomshot", "Miniature Cannon Balls"]],
+      ammo: [["Swiftstrike Shot", "Swiftfeather Arrows", "Doomshot"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Your pet copies your food buff. Drink Major Frenzy Potion with Bestial Wrath."
     },
     "hunter:Marksmanship": {
       flask: ["Flask of Natural Aggression"],
-      elixirs: [["Elixir of the Mongoose", "Elixir of Greater Agility"]],
+      elixirs: ["Elixir of the Mongoose", "Elixir of Fortitude (Optional)"],
       food: ["Grilled Squid"],
-      ammo: [["Swiftstrike Shot", "Swiftfeather Arrows", "Doomshot", "Miniature Cannon Balls"]],
+      ammo: [["Swiftstrike Shot", "Swiftfeather Arrows", "Doomshot"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Drink Major Frenzy Potion with Rapid Fire."
     },
     "hunter:Survival": {
       flask: ["Flask of Natural Precision"],
-      elixirs: ["Elixir of the Mongoose"],
+      elixirs: ["Elixir of the Mongoose", "Elixir of Fortitude (Optional)"],
       jujus: [["Juju Might", "Winterfall Firewater"]],
       food: ["Grilled Squid"],
       weapon: [["Elemental Sharpening Stone", "Dense Sharpening Stone"]],
       ammo: [["Thorium Headed Arrows", "Thorium Shells"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Survival fights in melee in Forever, so the stone and Natural Precision are for your melee weapon."
     },
 
@@ -230,7 +227,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Soaring Pamplona"]],
       weapon: [["Brilliant Wizard Oil", "Scroll of Imbue Precision"]],
       potions: ["Major Mana Potion", "Major Spellblasting Potion"],
-      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder"],
+      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Soaring Pamplona is for long fights where you run out of mana."
     },
     "mage:Fire": {
@@ -239,7 +236,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: [["Brilliant Wizard Oil", "Scroll of Imbue Greater Flame"]],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder"]
+      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
     "mage:Frost": {
       flask: ["Flask of Supreme Power"],
@@ -247,7 +244,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Soaring Pamplona"]],
       weapon: [["Brilliant Wizard Oil", "Scroll of Imbue Greater Frost"]],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder"]
+      also: ["Mana Ruby", ["Dark Rune", "Demonic Rune"], "Arcane Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
 
     "paladin:Holy": {
@@ -256,27 +253,27 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Soaring Pamplona"]],
       weapon: [["Brilliant Mana Oil", "Brilliant Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Drink Major Mender’s Potion in a burn phase."
     },
     "paladin:Protection": {
       flask: [["Flask of the Titans", "Flask of Supreme Power"]],
-      elixirs: ["Greater Arcane Elixir", "Elixir of Greater Defense", "Gift of Arthas"],
-      jujus: ["Juju Escape"],
-      food: ["Baked Salmon", "Dragonbreath Chili"],
+      elixirs: ["Greater Arcane Elixir", "Elixir of the Phalanx", "Elixir of the Mongoose"],
+      jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
+      food: ["Baked Salmon", "Dragonbreath Chili (Optional)"],
       weapon: ["Brilliant Wizard Oil"],
       potions: ["Greater Stoneshield Potion", "Major Mana Potion", "Free Action Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Rumsey Rum Black Label"],
+      also: [["Dark Rune", "Demonic Rune"], "Rumsey Rum Black Label", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Use Flask of Supreme Power on fights where threat is the problem."
     },
     "paladin:Retribution": {
       flask: [["Flask of Supreme Power", "Flask of Natural Precision"]],
-      elixirs: ["Elixir of the Grizzly", "Greater Arcane Elixir"],
+      elixirs: [["Elixir of the Grizzly", "Elixir of the Mongoose"], "Greater Arcane Elixir"],
       jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
-      food: ["Dragonbreath Chili"],
+      food: ["Dragonbreath Chili (Optional)"],
       weapon: ["Brilliant Wizard Oil"],
       potions: [["Major Frenzy Potion", "Major Spellblasting Potion"], "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
 
     "priest:Discipline": {
@@ -285,7 +282,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Soaring Pamplona"]],
       weapon: [["Brilliant Mana Oil", "Brilliant Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
     "priest:Holy": {
       flask: ["Flask of Distilled Wisdom"],
@@ -293,7 +290,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Soaring Pamplona"]],
       weapon: [["Brilliant Mana Oil", "Brilliant Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Kreeg’s Stout Beatdown"],
+      also: [["Dark Rune", "Demonic Rune"], "Kreeg’s Stout Beatdown", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Brilliant Wizard Oil is for short fights."
     },
     "priest:Shadow": {
@@ -302,7 +299,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
 
     "rogue:Assassination": {
@@ -310,9 +307,9 @@ window.BOARD_CONSUMABLES = {
       elixirs: [["Elixir of the Mongoose", "Elixir of Ferocity"], "Ground Scorpok Assay"],
       jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
       food: ["Grilled Squid"],
-      weapon: ["Instant Poison VI", "Deadly Poison V", ["Elemental Sharpening Stone", "Dense Sharpening Stone"]],
+      weapon: ["Dense Sharpening Stone"],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Major Healing Potion", "Limited Invulnerability Potion", "Free Action Potion"],
-      also: ["Flash Powder", "Heavy Runecloth Bandage"],
+      also: ["Flash Powder", "Heavy Runecloth Bandage", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "In Forever a poison and a stone can share a weapon, so use both."
     },
     "rogue:Combat": {
@@ -320,9 +317,9 @@ window.BOARD_CONSUMABLES = {
       elixirs: ["Elixir of the Mongoose", "R.O.I.D.S."],
       jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
       food: [["Grilled Squid", "Smoked Desert Dumplings"]],
-      weapon: ["Instant Poison VI", "Deadly Poison V", ["Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone"]],
+      weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Free Action Potion"],
-      also: ["Flash Powder"],
+      also: ["Flash Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Put a poison and a stone on both weapons: in Forever they stack. Natural Accuracy’s hit means you need less hit on your gear."
     },
     "rogue:Subtlety": {
@@ -330,9 +327,9 @@ window.BOARD_CONSUMABLES = {
       elixirs: ["Elixir of the Mongoose", "R.O.I.D.S."],
       jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
       food: [["Grilled Squid", "Smoked Desert Dumplings"]],
-      weapon: ["Instant Poison VI", "Deadly Poison V", ["Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone"]],
+      weapon: [["Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Free Action Potion"],
-      also: ["Flash Powder"],
+      also: ["Flash Powder", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Put a poison and a stone on both weapons: in Forever they stack."
     },
 
@@ -342,16 +339,16 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Ankh"]
+      also: [["Dark Rune", "Demonic Rune"], "Ankh", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
     },
     "shaman:Enhancement": {
       flask: [["Flask of Supreme Power", "Flask of the Titans"]],
       elixirs: [["Elixir of the Grizzly", "Elixir of the Mongoose"]],
       jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
       food: [["Smoked Desert Dumplings", "Mightfish Steak"]],
-      weapon: [["Elemental Sharpening Stone", "Dense Weightstone", "Dense Sharpening Stone"]],
+      weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Ankh"],
+      also: [["Dark Rune", "Demonic Rune"], "Ankh", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "The stone goes on next to Windfury Weapon. Take Flask of the Titans on new bosses where staying alive matters more."
     },
     "shaman:Restoration": {
@@ -360,7 +357,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Runn Tum Tuber Surprise"]],
       weapon: ["Brilliant Mana Oil"],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Ankh"],
+      also: [["Dark Rune", "Demonic Rune"], "Ankh", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Have Sage’s Tea before every boss. Save Major Mender’s Potion for short fights with heavy damage."
     },
 
@@ -370,7 +367,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Major Spellstone", "Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards"],
+      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "The oil goes on top of your spellstone."
     },
     "warlock:Demonology": {
@@ -379,7 +376,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Lobster Stew"]],
       weapon: [["Major Spellstone", "Major Firestone"], "Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards"],
+      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Spellstone for a Shadow build, Firestone for Fire. The oil goes on top."
     },
     "warlock:Destruction": {
@@ -388,38 +385,38 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Lobster Stew"]],
       weapon: [["Major Firestone", "Major Spellstone"], "Brilliant Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards"],
+      also: ["Major Healthstone", ["Dark Rune", "Demonic Rune"], "Soul Shards", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
       note: "Firestone first, Spellstone if you have none. The oil goes on top."
     },
 
     "warrior:Arms": {
       flask: [["Flask of Natural Aggression", "Flask of Natural Accuracy", "Flask of the Titans"]],
-      elixirs: ["Elixir of the Grizzly", "Elixir of the Mongoose"],
+      elixirs: ["Elixir of Fortitude (Optional)", "Elixir of the Mongoose"],
       jujus: ["Juju Power", ["Juju Might", "Winterfall Firewater"]],
       food: [["Smoked Desert Dumplings", "Bear Bruscitti", "Steaming Stag Steak"]],
       weapon: [["Elemental Sharpening Stone", "Dense Sharpening Stone"]],
       potions: ["Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Rumsey Rum Black Label (Optional)"],
       note: "Flask of the Titans is the pick for bosses where you take a lot of damage."
     },
     "warrior:Fury": {
       flask: [["Flask of Natural Aggression", "Flask of Natural Accuracy", "Flask of the Titans"]],
-      elixirs: ["Elixir of the Grizzly", "Elixir of the Mongoose"],
+      elixirs: ["Elixir of Fortitude (Optional)", "Elixir of the Mongoose"],
       jujus: ["Juju Power", ["Juju Might", "Distilled Firewater", "Winterfall Firewater"]],
       food: [["Smoked Desert Dumplings", "Bear Bruscitti", "Steaming Stag Steak"]],
       weapon: ["Elemental Sharpening Stone"],
       potions: ["Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Rumsey Rum Black Label (Optional)"],
       note: "Bring two stones, one for each weapon."
     },
     "warrior:Protection": {
       flask: [["Flask of the Titans", "Flask of Natural Precision"]],
-      elixirs: ["Elixir of Greater Defense", "Elixir of Greater Fortitude"],
-      jujus: ["Juju Power", "Juju Escape"],
-      food: [["Dirge’s Kickin’ Chimaerok Chops", "Savory Turtle Stew"]],
+      elixirs: ["Elixir of the Phalanx", "Elixir of the Mongoose"],
+      jujus: ["Juju Power"],
+      food: [["Stamina", "Strength +20"]],
       weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Greater Stoneshield Potion", "Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: ["Rumsey Rum Black Label", "Major Healthstone", "EZ-Thro Thorium Grenade"],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Rumsey Rum Black Label"],
       note: "Natural Precision is the pick when you can’t get Flask of the Titans."
     }
   }
