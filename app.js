@@ -1442,29 +1442,86 @@
   const TYPE_PLURAL = { Flask: 'Flasks', Elixir: 'Elixirs', Juju: 'Jujus', Food: 'Food', Weapon: 'Weapon buffs',
     Potion: 'Potions', Ammo: 'Ammo', Other: 'Other' };
   // chosen: the spec came from someone's pick or sign-up, not just the first class in the list.
-  const consState = { cls: null, spec: null, chosen: false, open: false, loaded: false, loading: false };
+  // at: when the sheet last answered (0: not yet). The lists are asked for again now and then, so
+  // officers' edits show up without a reload.
+  const consState = { cls: null, spec: null, chosen: false, open: false, at: 0, loading: false, sig: '' };
+  const CONS_EVERY = 5 * 60 * 1000;
   const shownHtml = {};
+
+  /*
+   * Officers can type names short: the board finds the item they mean, as the sheet script does.
+   * In order: the exact name; the name without "the" and "of" ("Elixir of Phalanx"); the start of the
+   * name next to it ("Elixir of the Grizzly or Mongoose"); the only item that starts with those words
+   * ("Free Action"); the only item with that one word in its name ("Rum"). Anything else shows as typed.
+   */
+  const OPTIONAL = /\s*[(\[]\s*(optional|opt\.?)\s*[)\]]\s*$/i;
 
   /** Names match whatever the case, spacing or kind of apostrophe, as they do in the sheet script. */
   function itemKey(name) {
     return String(name || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim();
   }
 
+  function looseKey(name) {
+    return itemKey(name).replace(/\b(the|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  /** "Rum (Optional)" is Rum, marked optional. */
+  function splitOptional(name) {
+    const s = String(name || '');
+    const m = OPTIONAL.exec(s);
+    return m ? { name: s.slice(0, m.index).trim(), optional: true } : { name: s.trim(), optional: false };
+  }
+
   /** Items by name, as [name, what it does, type, "new"]. An older consumables.js keyed them by id. */
   function indexItems(items) {
-    const map = {};
+    const idx = { exact: {}, loose: {}, word: {}, list: [] };
+    const add = function (key, it) { if (!idx.exact[key]) idx.exact[key] = it; };
     if (Array.isArray(items)) {
-      items.forEach(function (it) { if (Array.isArray(it) && it[0]) map[itemKey(it[0])] = it; });
+      items.forEach(function (it) { if (Array.isArray(it) && it[0]) add(itemKey(it[0]), it); });
     } else if (items && typeof items === 'object') {
       Object.keys(items).forEach(function (id) {
         const it = items[id];
         if (!Array.isArray(it)) return;
         const item = [it[0], it[1], '', it[2]];
-        map[itemKey(id)] = item;
-        map[itemKey(it[0])] = item;
+        add(itemKey(id), item);
+        add(itemKey(it[0]), item);
       });
     }
-    return map;
+    // Two items that read alike under a short name ("Elixir of Sages", "Elixir of the Sages") claim it
+    // for neither.
+    const claim = function (map, key, it) { map[key] = key in map && map[key] !== it ? null : it; };
+    Object.keys(idx.exact).forEach(function (key) {
+      const it = idx.exact[key];
+      if (idx.list.indexOf(it) === -1) idx.list.push(it);
+      claim(idx.loose, looseKey(it[0]), it);
+      key.split(' ').forEach(function (w) { if (w.length > 2) claim(idx.word, w, it); });
+    });
+    return idx;
+  }
+
+  function findItem(name, others) {
+    const key = itemKey(name);
+    if (!key) return null;
+    const idx = consIndex;
+    const own = function (k) { return Object.prototype.hasOwnProperty.call(idx.exact, k) ? idx.exact[k] : null; };
+    const loose = function (n) {
+      const k = looseKey(n);
+      return k && Object.prototype.hasOwnProperty.call(idx.loose, k) ? idx.loose[k] : null;
+    };
+    let hit = own(key) || loose(name);
+    if (hit) return hit;
+    (others || []).some(function (o) {
+      const next = own(itemKey(o)) || loose(o);
+      if (!next) return false;
+      const words = next[0].split(' ');
+      for (let cut = 1; cut < words.length && !hit; cut++) hit = own(itemKey(words.slice(0, words.length - cut).join(' ') + ' ' + name));
+      return !!hit;
+    });
+    if (hit) return hit;
+    const starts = idx.list.filter(function (it) { return itemKey(it[0]).indexOf(key + ' ') === 0; });
+    if (starts.length === 1) return starts[0];
+    if (key.indexOf(' ') === -1 && Object.prototype.hasOwnProperty.call(idx.word, key)) return idx.word[key];
+    return null;
   }
 
   function aOrAn(word) { return /^[AEIOU]/.test(word) ? 'an' : 'a'; }
@@ -1481,17 +1538,28 @@
     if (remember) store.set('consumes', { cls: c.id, spec: s.name });
   }
 
-  function consItem(name) {
-    const it = consIndex[itemKey(name)];
+  function consItem(name, it, optional) {
     return '<span class="cons-item"><span class="cons-name">' + esc(it ? it[0] : name) +
-      (it && it[3] === 'new' ? ' <span class="new-tag">New<span class="vh"> in Forever</span></span>' : '') + '</span>' +
+      (it && it[3] === 'new' ? ' <span class="new-tag">New<span class="vh"> in Forever</span></span>' : '') +
+      (optional ? ' <span class="opt-tag">Optional</span>' : '') + '</span>' +
       (it && it[1] ? '<span class="cons-effect">' + esc(it[1]) + '</span>' : '') + '</span>';
   }
 
-  /** A pick is one item, or [a, b] for "a or b". */
+  /**
+   * A pick is one item, or [a, b] for "a or b". "(Optional)" after any of them marks the whole pick.
+   * When none of the names is an item ("Stamina or Strength +20"), it reads as the officers typed it.
+   */
   function consPick(pick) {
-    const names = Array.isArray(pick) ? pick : [pick];
-    return '<li class="cons-pick">' + names.map(consItem).join('<span class="cons-or">or</span>') + '</li>';
+    const parts = (Array.isArray(pick) ? pick : [pick]).map(splitOptional);
+    const optional = parts.some(function (p) { return p.optional; });
+    const names = parts.map(function (p) { return p.name; }).filter(Boolean);
+    const found = names.map(function (n) {
+      return findItem(n, names.filter(function (o) { return o !== n; }));
+    });
+    const html = found.some(Boolean) ?
+      names.map(function (n, i) { return consItem(n, found[i], optional && i === 0); }).join('<span class="cons-or">or</span>') :
+      consItem(names.join(' or '), null, optional);
+    return '<li class="cons-pick">' + html + '</li>';
   }
 
   function consListHtml() {
@@ -1629,20 +1697,33 @@
     $('#consumables').classList.toggle('is-open', open);
   }
 
-  /** A live board asks the sheet for the officers' lists once; until then (or with an older script) it shows its own. */
-  function loadConsumables() {
-    if (!CONS_BASE || !api.consumables || consState.loaded || consState.loading) return;
+  /**
+   * A live board asks the sheet for the officers' lists, and again every few minutes (or sooner when
+   * someone opens the section), so their edits show up. Until the sheet answers, or while it runs an
+   * older script, the board shows the lists it came with.
+   */
+  function loadConsumables(within) {
+    if (!CONS_BASE || !api.consumables || consState.loading) return;
+    if (consState.at && Date.now() - consState.at < (within || CONS_EVERY)) return;
     consState.loading = true;
     api.consumables().then(function (data) {
-      consState.loaded = true;
+      consState.at = Date.now();
       const c = data && data.consumables;
       if (!c || !Array.isArray(c.items) || !c.specs || typeof c.specs !== 'object') return;
+      const sig = JSON.stringify([c.items, c.specs, c.checked]);
+      if (sig === consState.sig) return;
+      consState.sig = sig;
       CONS = Object.assign({}, CONS_BASE, { items: c.items, specs: c.specs, checked: isDateStr(c.checked) ? c.checked : '' });
       consIndex = indexItems(CONS.items);
       renderConsContent();
     }).catch(function (err) {
-      // An older sheet script answers "Unknown action": keep the lists the board came with. Network trouble: try again later.
-      if (!err || err.code !== 'network') consState.loaded = true;
+      // Network trouble: try again with the next refresh.
+      if (err && err.code === 'network') return;
+      consState.at = Date.now();
+      if (err && /unknown action/i.test(err.message || '')) {
+        console.info('Raid consumables: the sheet’s web app runs an older version of the script, so the board shows the ' +
+          'lists it came with. In the script editor: Deploy → Manage deployments → Edit → Version: New version → Deploy.');
+      }
     }).then(function () {
       consState.loading = false;
     });
@@ -1673,6 +1754,7 @@
     if (cls) pickConsumes(cls, spec, true);
     renderConsumables();
     setConsOpen(true, true);
+    loadConsumables(60 * 1000);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     $('#consumables').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     const target = $('#cons-toggle') || $('#cons-title');
@@ -1739,6 +1821,7 @@
       showConsumes(t.getAttribute('data-class'), t.getAttribute('data-spec'));
     } else if (action === 'cons-toggle') {
       setConsOpen(!consState.open, true);
+      if (consState.open) loadConsumables(60 * 1000);
     } else if (action === 'retry') {
       refresh();
     } else if (action === 'reset-demo' && api.reset) {
