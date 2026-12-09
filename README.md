@@ -99,6 +99,9 @@ signed up.
   or drag them into Can't make it so everyone knows.
 - Everyone who's in shows, even past the raid size: the header then says "13 in for 10 spots. Move
   the extras to Bench." Who sits out is up to the officers.
+- **Every raid has 12 rows**, so each column holds 12 names: room for two groups on one night, such as
+  two 10-man Barrow Deeps groups. When a column fills up, the raid gets more rows. `rosterRows` in
+  `Code.gs` sets the number.
 
 The board shows each move within a minute. If two officers drag at the very same moment, one move
 can snap back; drag it again.
@@ -203,6 +206,7 @@ Juju Chill and the right protection potions are quick to add.
 | Title and tagline | `config.js` |
 | Raids: nights, names, sizes and role targets | `apps-script/Code.gs` → `SETTINGS.raids`, and the same list in `config.js` → `raids` (shown before the Sheet answers) |
 | Start time, time zone, Roster title | `apps-script/Code.gs` → `SETTINGS` (and `startTime`, `timeZone` in `config.js`) |
+| Rows per raid in the Roster | `apps-script/Code.gs` → `SETTINGS.rosterRows` (12; more appear when a column fills up) |
 | Classes, specs, colours | `config.js` → `classes` |
 | Raid consumables | The **Consumables** and **Consumable items** tabs (see above). `consumables.js` only sets what a new Sheet starts with. |
 | Background art | `img/abyss-wide.webp` for landscape screens and `img/abyss-tall.webp` for phones (a crop centred on the giant). Replace them with files of the same names, or change the paths in `styles.css` (`body::before`). |
