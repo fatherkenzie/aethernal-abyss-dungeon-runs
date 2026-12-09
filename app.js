@@ -10,7 +10,7 @@
   const isDemo = !CFG.apiUrl;
   const settings = {
     timeZone: CFG.timeZone || 'Europe/Berlin',
-    startTime: CFG.startTime || '20:00',
+    startTime: CFG.startTime || '20:30',
     raids: cleanRaids(CFG.raids),
   };
   const CLASSES = (CFG.classes || []).map(function (c) {
@@ -481,7 +481,7 @@
       signups: signups,
       // What officers set in the Schedule tab: a message, a raid moved to another day, a new start time.
       schedule: [
-        { key: d(4), message: 'Summons from 19:45. Bring flasks and food.' },
+        { key: d(4), message: 'Summons from 20:15. Bring flasks and food.' },
         { key: d(11), date: d(12), message: 'Moved to Saturday: Friday clashes with the realm event.' },
         { key: d(13), time: '19:30', message: 'Earlier start this week: the realm restarts at 23:00.' },
       ],
@@ -962,6 +962,7 @@
       settings.startTime = s.startTime || settings.startTime;
       const raids = cleanRaids(s.raids);
       if (raids.length) settings.raids = raids;
+      renderTagline();
     }
     state.signups = state.legacy ? [] : (data.signups || []).map(function (x) {
       return Object.assign({}, x, {
@@ -1503,6 +1504,13 @@
   /* Start                                                              */
   /* ---------------------------------------------------------------- */
 
+  /** The line under the title: config.js's tagline, with {time} as the start time the sheet has. */
+  function renderTagline() {
+    if (CFG.tagline === undefined) return;
+    const text = String(CFG.tagline).replace(/\{time\}/g, settings.startTime);
+    if ($('#tagline').textContent !== text) $('#tagline').textContent = text;
+  }
+
   function init() {
     // The consumables had their own section here before they got a page: old links go there.
     if (location.hash === '#consumables') {
@@ -1513,7 +1521,7 @@
       $('#title').textContent = CFG.title;
       document.title = CFG.title + ' raid sign-ups';
     }
-    if (CFG.tagline !== undefined) $('#tagline').textContent = CFG.tagline;
+    renderTagline();
 
     // Links name a raid by its key (#2026-12-11); where it is now is settled once the sheet answers.
     const hash = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash);

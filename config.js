@@ -7,12 +7,13 @@ window.BOARD_CONFIG = {
   apiUrl: "https://script.google.com/macros/s/AKfycbyyRyDdoN3MSjWGFVCVAKkFhKAggTuESbCFN5hQ8bMSBxumnSqqFV8Ln9NRDuWhdh6XTQ/exec",
 
   title: "Explore the Abyss",
-  tagline: "Weekly raids: Barrow Deeps on Fridays and Hyjal Summit on Sundays, both at 20:00 server time.",
+  // {time} becomes the raids' start time, from the guild sheet's Settings tab.
+  tagline: "Weekly raids: Barrow Deeps on Fridays and Hyjal Summit on Sundays, both at {time} server time.",
 
-  // Shown before the sheet answers. After that the sheet's own settings (top of Code.gs) win,
-  // so change raids, sizes and the start time there.
+  // Shown before the sheet answers. After that the sheet wins: the start time comes from its
+  // Settings tab, the raids and their sizes from the top of Code.gs.
   timeZone: "Europe/Berlin",
-  startTime: "20:00",
+  startTime: "20:30",
   // day: 1 = Monday ... 7 = Sunday. tanks, healers and dps are the spots each raid aims to fill.
   raids: [
     { day: 5, name: "Barrow Deeps", size: 10, tanks: 2, healers: 3, dps: 5 },
