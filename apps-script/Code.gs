@@ -131,10 +131,15 @@ const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 /** Run from the editor (or the menu): creates and styles the tabs, then builds the Roster. */
 function setup() {
+  // The starting consumables are the last thing in this file, so without them the copy was cut short.
+  if (typeof CONSUMABLES_SEED === 'undefined') {
+    throw new Error('This Code.gs is incomplete: the end of the file is missing. Copy the whole file again ' +
+      '(its last line is "// </consumables-seed>"), paste it over everything here, save, and run setup again.');
+  }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const lock = lock_(10000);
   try {
-    ensureTabs_();
+    ensureTabs_(true);
     const signups = ss.getSheetByName(SIGNUPS_TAB);
     styleSignups_(signups);
     normalizeSignups_(signups);
@@ -1111,8 +1116,11 @@ function cleanRow_(row) {
   return row.map(function (v) { return isDateObject_(v) ? v : safe_(v === null || v === undefined ? '' : v); });
 }
 
-/** Creates missing tabs and moves an older dungeon setup over to raids. Returns what it changed. */
-function ensureTabs_() {
+/**
+ * Creates missing tabs and moves an older dungeon setup over to raids. Returns what it changed.
+ * A problem with the consumables tabs never stands in the way of a sign-up; setup (strict) reports it.
+ */
+function ensureTabs_(strict) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let change = migrateToRaids_(ss) ? 'raids' : '';
   if (!ss.getSheetByName(SIGNUPS_TAB)) {
@@ -1129,7 +1137,12 @@ function ensureTabs_() {
     resetSchedule_(sc);
     if (!change) change = 'created';
   }
-  if (ensureConsumables_() && !change) change = 'consumables';
+  try {
+    if (ensureConsumables_() && !change) change = 'consumables';
+  } catch (err) {
+    if (strict) throw err;
+    console.error(err);
+  }
   // An older deployment that's still live re-creates an empty Nights tab. The Schedule replaced it.
   const stray = ss.getSheetByName(LEGACY_NIGHTS_TAB);
   if (stray && stray.getLastRow() <= 1) ss.deleteSheet(stray);
@@ -1377,21 +1390,28 @@ function consumablesPayload_() {
   };
 }
 
-/** Creates the two tabs, filled with the starting lists, when they're missing. Returns true if it made one. */
+/**
+ * Fills in the two tabs with the starting lists when they're missing, or empty (a run that stopped
+ * halfway leaves an empty tab). Returns true if it filled one.
+ */
 function ensureConsumables_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let made = false;
-  if (!ss.getSheetByName(CONSUMABLES_TAB)) {
-    const sh = ss.insertSheet(CONSUMABLES_TAB, beforeArchives_(ss));
+  let sh = ss.getSheetByName(CONSUMABLES_TAB);
+  if (!sh || sh.getLastRow() === 0) {
+    if (!sh) sh = ss.insertSheet(CONSUMABLES_TAB, beforeArchives_(ss));
     seedConsumables_(sh);
     styleConsumables_(sh);
     made = true;
   }
-  if (!ss.getSheetByName(CONSUMABLE_ITEMS_TAB)) {
-    const names = ss.getSheets().map(function (s) { return s.getName(); });
-    const sh = ss.insertSheet(CONSUMABLE_ITEMS_TAB, names.indexOf(CONSUMABLES_TAB) + 1);
-    seedConsumableItems_(sh);
-    styleConsumableItems_(sh);
+  let it = ss.getSheetByName(CONSUMABLE_ITEMS_TAB);
+  if (!it || it.getLastRow() === 0) {
+    if (!it) {
+      const names = ss.getSheets().map(function (s) { return s.getName(); });
+      it = ss.insertSheet(CONSUMABLE_ITEMS_TAB, names.indexOf(CONSUMABLES_TAB) + 1);
+    }
+    seedConsumableItems_(it);
+    styleConsumableItems_(it);
     made = true;
   }
   return made;
@@ -1632,10 +1652,10 @@ function checkedCell_(values) {
   return null;
 }
 
-/** The lists as the Consumables tab has them now, or null without the tab. */
+/** The lists as the Consumables tab has them now, or null without the tab (or with an empty one). */
 function readConsumables_() {
   const sh = tab_(CONSUMABLES_TAB);
-  if (!sh) return null;
+  if (!sh || sh.getLastRow() === 0) return null;
   const values = sh.getDataRange().getValues();
   const layout = consumablesLayout_(values);
   const specs = {};
@@ -1655,10 +1675,10 @@ function readConsumables_() {
   return { specs: specs, checked: at ? toDate_(values[at[0]][at[1]], sheetTimeZone_()) : '' };
 }
 
-/** Items as [name, what it does, type] plus "new" when ticked, or null without the tab. */
+/** Items as [name, what it does, type] plus "new" when ticked, or null without the tab (or with an empty one). */
 function readConsumableItems_() {
   const sh = tab_(CONSUMABLE_ITEMS_TAB);
-  if (!sh) return null;
+  if (!sh || sh.getLastRow() === 0) return null;
   const values = sh.getDataRange().getValues();
   const at = columnsOf_(values[0] || [], CONSUMABLE_ITEM_COLUMNS);
   const out = [];
