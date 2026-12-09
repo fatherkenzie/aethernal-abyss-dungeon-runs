@@ -215,6 +215,15 @@ h3 {
   text-decoration-color: var(--arcane-hi);
 }
 
+/* On the consumables page: the way back to the board, above the title */
+.back-link {
+  margin: 0 0 10px;
+}
+
+.back-link .ico {
+  transform: rotate(90deg);
+}
+
 .toolbar {
   display: flex;
   gap: 8px;
@@ -1184,9 +1193,10 @@ h3 {
 /* Raid consumables                                                     */
 /* ------------------------------------------------------------------ */
 
+/* The page's one panel: the pickers, the list with the boxes beside it, and the sources. */
 .cons {
   position: relative;
-  margin-top: 18px;
+  padding: 18px 16px;
   border: 1px solid var(--edge);
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(26, 24, 56, 0.62) 0%, rgba(16, 15, 36, 0.76) 260px, rgba(14, 13, 32, 0.8) 100%);
@@ -1195,106 +1205,12 @@ h3 {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 30px 70px -30px rgba(2, 2, 10, 0.95);
-  scroll-margin-top: 12px;
-}
-
-.cons[hidden] {
-  display: none;
-}
-
-/* Folded, the section is one row like a raid's: a flask in a well, the title, what it shows, a chevron. */
-.cons-heading {
-  font: inherit;
-}
-
-.cons-toggle {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 14px 14px 14px 12px;
-  border: 0;
-  border-radius: 15px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cons.is-open .cons-toggle {
-  border-radius: 15px 15px 0 0;
-}
-
-.cons-toggle:hover {
-  background-color: var(--raised);
-}
-
-.cons-toggle:focus-visible {
-  outline-offset: -3px;
-}
-
-.cons-mark {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 52px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  background: var(--well);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
-  color: var(--ink-2);
-}
-
-.cons-mark .ico {
-  width: 26px;
-  height: 26px;
-}
-
-.cons-label {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.cons-title {
-  font: var(--f-heading);
-  color: var(--title);
-}
-
-.cons-summary {
-  font: var(--f-small);
-  color: var(--ink-2);
-}
-
-.cons-chev {
-  width: 18px;
-  height: 18px;
-  color: var(--ink-3);
-  transition: transform 0.18s ease;
-}
-
-.cons-toggle[aria-expanded="true"] .cons-chev {
-  transform: rotate(180deg);
-}
-
-.cons-panel {
-  padding: 18px 16px 18px;
-  border-top: 1px solid var(--rule);
-}
-
-.cons-panel[hidden] {
-  display: none;
-}
-
-.cons-intro {
-  max-width: 62ch;
-  color: var(--ink-2);
 }
 
 .cons-pickers {
   display: grid;
   gap: 8px;
-  margin: 16px 0 22px;
+  margin: 0 0 22px;
 }
 
 .cons-field {
@@ -1330,10 +1246,15 @@ h3 {
   border-bottom: 1px solid var(--rule);
 }
 
-.cons-spec-head .ico {
+.cons-spec-head > .ico {
   width: 22px;
   height: 22px;
   color: var(--c);
+}
+
+/* "Copy link" sits at the end of the heading's line, and wraps under it on a narrow phone */
+.cons-share {
+  margin-left: auto;
 }
 
 .cons-spec {
@@ -1992,13 +1913,12 @@ legend.field-label {
     padding-inline: 28px;
   }
 
-  .cons-toggle {
-    gap: 16px;
-    padding: 18px 20px 18px 20px;
+  .cons {
+    padding: 22px 28px;
   }
 
-  .cons-panel {
-    padding: 22px 28px 22px;
+  .masthead-cons {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .masthead {
