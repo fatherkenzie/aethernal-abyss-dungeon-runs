@@ -32,6 +32,7 @@ const SETTINGS = {
     { day: 5, name: 'Barrow Deeps', size: 10, tanks: 2, healers: 3, dps: 5 },
     { day: 7, name: 'Hyjal Summit', size: 20, tanks: 3, healers: 5, dps: 12 }
   ],
+  rosterRows: 12,              // rows per raid in the Roster tab at least; a column that fills up gets more
   maxDaysAhead: 14,            // how far ahead people can sign up
   maxPerNight: 60              // safety limit against accidental floods
 };
@@ -869,8 +870,10 @@ function rosterLayout_(slots, signups) {
     const tanks = count(0);
     const healers = count(1);
     const dps = count(2) + count(3);
-    const height = Math.max(3, info ? Math.max(info.tanks, info.healers) : 0,
-      grid.reduce(function (m, g) { return Math.max(m, g.length); }, 0)) + 1;
+    // Room for a second group's worth of people (two 10-man groups on one night, say), every tank and
+    // healer spot, and always a free row below the longest column to drag or type into.
+    const longest = grid.reduce(function (m, g) { return Math.max(m, g.length); }, 0);
+    const height = Math.max(SETTINGS.rosterRows || 0, Math.max(3, info ? Math.max(info.tanks, info.healers) : 0, longest) + 1);
 
     row('#');
     const head = row('#' + run.key, { bg: LOOK.run });
