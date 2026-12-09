@@ -318,6 +318,9 @@
       write: function (action, body, range) {
         return call('POST', Object.assign({ action: action, token: deviceToken(), from: range.from, to: range.to }, body));
       },
+      consumables: function () {
+        return call('GET', { action: 'consumables' });
+      },
     };
   }
 
@@ -1002,6 +1005,7 @@
         inflight = null;
         state.loading = false;
         render();
+        loadConsumables();
       });
     return inflight;
   }
@@ -1426,36 +1430,68 @@
   sheet.addEventListener('close', onSheetClosed);
 
   /* ---------------------------------------------------------------- */
-  /* Raid consumables (consumables.js)                                  */
+  /* Raid consumables (consumables.js, then the guild sheet)            */
   /* ---------------------------------------------------------------- */
 
-  const CONS = window.BOARD_CONSUMABLES && window.BOARD_CONSUMABLES.specs ? window.BOARD_CONSUMABLES : null;
-  const CONS_GROUPS = [['flask', 'Flask'], ['elixirs', 'Elixirs'], ['food', 'Food'], ['weapon', 'Weapon'], ['ammo', 'Ammo'],
-    ['potions', 'Potions'], ['also', 'Also bring']];
-  const consState = { cls: null, spec: null };
+  // What the board ships with. A live board swaps in the lists the officers keep in the sheet.
+  const CONS_BASE = window.BOARD_CONSUMABLES && window.BOARD_CONSUMABLES.specs ? window.BOARD_CONSUMABLES : null;
+  let CONS = CONS_BASE;
+  let consIndex = indexItems(CONS && CONS.items);
+  const CONS_GROUPS = [['flask', 'Flask'], ['elixirs', 'Elixirs'], ['jujus', 'Jujus'], ['food', 'Food'], ['weapon', 'Weapon'],
+    ['ammo', 'Ammo'], ['potions', 'Potions'], ['also', 'Also bring']];
+  const TYPE_PLURAL = { Flask: 'Flasks', Elixir: 'Elixirs', Juju: 'Jujus', Food: 'Food', Weapon: 'Weapon buffs',
+    Potion: 'Potions', Ammo: 'Ammo', Other: 'Other' };
+  // chosen: the spec came from someone's pick or sign-up, not just the first class in the list.
+  const consState = { cls: null, spec: null, chosen: false, open: false, loaded: false, loading: false };
+  const shownHtml = {};
 
-  /** Picks a class and spec, falling back to the class's first spec, and remembers it. */
+  /** Names match whatever the case, spacing or kind of apostrophe, as they do in the sheet script. */
+  function itemKey(name) {
+    return String(name || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim();
+  }
+
+  /** Items by name, as [name, what it does, type, "new"]. An older consumables.js keyed them by id. */
+  function indexItems(items) {
+    const map = {};
+    if (Array.isArray(items)) {
+      items.forEach(function (it) { if (Array.isArray(it) && it[0]) map[itemKey(it[0])] = it; });
+    } else if (items && typeof items === 'object') {
+      Object.keys(items).forEach(function (id) {
+        const it = items[id];
+        if (!Array.isArray(it)) return;
+        const item = [it[0], it[1], '', it[2]];
+        map[itemKey(id)] = item;
+        map[itemKey(it[0])] = item;
+      });
+    }
+    return map;
+  }
+
+  function aOrAn(word) { return /^[AEIOU]/.test(word) ? 'an' : 'a'; }
+
+  /** Picks a class and spec, falling back to the class's first spec, and remembers it if asked. */
   function pickConsumes(cls, spec, remember) {
-    const c = CLASSES.find(function (x) { return x.id === cls; }) || CLASSES[0];
+    const found = CLASSES.find(function (x) { return x.id === cls; });
+    const c = found || CLASSES[0];
     if (!c) return;
     const s = c.specs.find(function (x) { return x.name === spec; }) || c.specs[0];
     consState.cls = c.id;
     consState.spec = s.name;
+    consState.chosen = !!found;
     if (remember) store.set('consumes', { cls: c.id, spec: s.name });
   }
 
-  function consItem(id) {
-    const it = CONS.items[id];
-    if (!it) return '';
-    return '<span class="cons-item"><span class="cons-name">' + esc(it[0]) +
-      (it[2] === 'new' ? ' <span class="new-tag">New<span class="vh"> in Forever</span></span>' : '') + '</span>' +
-      (it[1] ? '<span class="cons-effect">' + esc(it[1]) + '</span>' : '') + '</span>';
+  function consItem(name) {
+    const it = consIndex[itemKey(name)];
+    return '<span class="cons-item"><span class="cons-name">' + esc(it ? it[0] : name) +
+      (it && it[3] === 'new' ? ' <span class="new-tag">New<span class="vh"> in Forever</span></span>' : '') + '</span>' +
+      (it && it[1] ? '<span class="cons-effect">' + esc(it[1]) + '</span>' : '') + '</span>';
   }
 
   /** A pick is one item, or [a, b] for "a or b". */
   function consPick(pick) {
-    const ids = Array.isArray(pick) ? pick : [pick];
-    return '<li class="cons-pick">' + ids.map(consItem).join('<span class="cons-or">or</span>') + '</li>';
+    const names = Array.isArray(pick) ? pick : [pick];
+    return '<li class="cons-pick">' + names.map(consItem).join('<span class="cons-or">or</span>') + '</li>';
   }
 
   function consListHtml() {
@@ -1465,13 +1501,79 @@
     let html = '<div class="cons-spec-head" style="--c:' + esc(c.color) + '">' + (s ? icon(ROLE_ICON[s.role]) : '') +
       '<h3 class="cons-spec">' + esc(consState.spec + ' ' + c.name) + '</h3>' +
       (s ? '<span class="cons-role">' + ROLE_LABEL[s.role] + '</span>' : '') + '</div>';
-    if (!data) return html + '<p class="cons-empty">No list for this spec yet.</p>';
-    html += '<dl class="cons-groups">' + CONS_GROUPS.filter(function (g) { return data[g[0]] && data[g[0]].length; }).map(function (g) {
+    const groups = data ? CONS_GROUPS.filter(function (g) { return Array.isArray(data[g[0]]) && data[g[0]].length; }) : [];
+    if (!groups.length && !(data && data.note)) return html + '<p class="cons-empty">Nothing is listed for this spec yet.</p>';
+    html += '<dl class="cons-groups">' + groups.map(function (g) {
       return '<div class="cons-group"><dt class="cons-group-name">' + g[1] + '</dt><dd><ul class="cons-picks">' +
         data[g[0]].map(consPick).join('') + '</ul></dd></div>';
     }).join('') + '</dl>';
     if (data.note) html += '<p class="cons-note">' + icon('i-flag') + '<span>' + esc(data.note) + '</span></p>';
     return html;
+  }
+
+  /** "Flask of Natural Aggression" reads as "Natural Aggression" in a list of flasks. */
+  function shortName(name, type) {
+    const n = String(name);
+    const t = String(type || '').toLowerCase();
+    if (!t) return n;
+    if (n.toLowerCase().indexOf(t + ' of ') === 0 && n.length > t.length + 4) return n.slice(t.length + 4);
+    if (n.toLowerCase().slice(-(t.length + 1)) === ' ' + t && n.length > t.length + 1) return n.slice(0, -(t.length + 1));
+    return n;
+  }
+
+  function andList(list) {
+    return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  }
+
+  /** The items marked new in Forever, by type: "Potions: Major Frenzy, Major Spellblasting and Major Mender’s." */
+  function newInForever() {
+    if (!Array.isArray(CONS.items)) return CONS.newInForever || [];
+    const order = (CONS_BASE && CONS_BASE.types) || [];
+    const rank = function (t) { const i = order.indexOf(t); return i === -1 ? order.length : i; };
+    const byType = {};
+    const types = [];
+    CONS.items.forEach(function (it) {
+      if (!Array.isArray(it) || it[3] !== 'new' || !it[0]) return;
+      const type = it[2] || 'Other';
+      if (!byType[type]) {
+        byType[type] = [];
+        types.push(type);
+      }
+      byType[type].push(shortName(it[0], type));
+    });
+    return types.map(function (t, i) { return [rank(t), i, t]; })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+      .map(function (x) { return (TYPE_PLURAL[x[2]] || x[2]) + ': ' + andList(byType[x[2]]) + '.'; });
+  }
+
+  function consAsideHtml() {
+    const box = function (title, list) {
+      return list && list.length ? '<section class="cons-box"><h3 class="cons-box-title">' + title + '</h3><ul class="cons-rules">' +
+        list.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' : '';
+    };
+    return box('How buffs stack in Forever', CONS.rules) + box('Jujus', CONS.jujus) + box('New in Forever', newInForever());
+  }
+
+  function consSourcesHtml() {
+    const sources = (CONS.sources || []).map(function (x) {
+      return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>';
+    });
+    const when = isDateStr(CONS.checked) ? 'Checked ' + dom(CONS.checked) + ' ' + MON_LONG[mon(CONS.checked)] + ' ' + CONS.checked.slice(0, 4) : '';
+    return [when, sources.length ? 'Sources: ' + sources.join(', ') : ''].filter(Boolean).join('. ') + (when || sources.length ? '.' : '');
+  }
+
+  /** What the folded section says under its title. */
+  function consSummary() {
+    if (!consState.chosen) return 'Flasks, elixirs, Jujus and more for every class and spec';
+    return 'What to bring as ' + aOrAn(consState.spec) + ' ' + consState.spec + ' ' + classById(consState.cls).name;
+  }
+
+  /** Writes HTML only when it changed, so a refresh from the sheet doesn't disturb what someone is reading. */
+  function setHtml(id, html) {
+    const el = document.getElementById(id);
+    if (!el || shownHtml[id] === html) return;
+    shownHtml[id] = html;
+    el.innerHTML = html;
   }
 
   function renderConsSpecs() {
@@ -1481,6 +1583,16 @@
         (consState.spec === s.name ? ' checked' : '') + '><span class="chip-face">' + icon(ROLE_ICON[s.role]) +
         '<span class="chip-text"><span>' + esc(s.name) + '</span><small>' + ROLE_LABEL[s.role] + '</small></span></span></label>';
     }).join('');
+  }
+
+  /** The list for the picked spec, the boxes beside it, the sources and the folded summary. */
+  function renderConsContent() {
+    if (!CONS) return;
+    setHtml('cons-list', consListHtml());
+    setHtml('cons-aside', consAsideHtml());
+    setHtml('cons-sources', consSourcesHtml());
+    const sum = $('#cons-summary');
+    if (sum) sum.textContent = consSummary();
   }
 
   function renderConsumables() {
@@ -1502,18 +1614,38 @@
         esc(c.name) + '</span></label>';
     }).join('');
     renderConsSpecs();
-    $('#cons-list').innerHTML = consListHtml();
-    const box = function (title, list) {
-      return list && list.length ? '<section class="cons-box"><h3 class="cons-box-title">' + title + '</h3><ul class="cons-rules">' +
-        list.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' : '';
-    };
-    $('#cons-aside').innerHTML = box('How buffs stack in Forever', CONS.rules) + box('New in Forever', CONS.newInForever);
-    const sources = (CONS.sources || []).map(function (x) {
-      return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>';
+    renderConsContent();
+  }
+
+  /** Folds the section away or opens it. Someone's own choice is remembered for their next visit. */
+  function setConsOpen(open, remember) {
+    consState.open = open;
+    if (remember) store.set('consumes-open', open);
+    const btn = $('#cons-toggle');
+    const panel = $('#cons-panel');
+    if (!btn || !panel) return;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    panel.hidden = !open;
+    $('#consumables').classList.toggle('is-open', open);
+  }
+
+  /** A live board asks the sheet for the officers' lists once; until then (or with an older script) it shows its own. */
+  function loadConsumables() {
+    if (!CONS_BASE || !api.consumables || consState.loaded || consState.loading) return;
+    consState.loading = true;
+    api.consumables().then(function (data) {
+      consState.loaded = true;
+      const c = data && data.consumables;
+      if (!c || !Array.isArray(c.items) || !c.specs || typeof c.specs !== 'object') return;
+      CONS = Object.assign({}, CONS_BASE, { items: c.items, specs: c.specs, checked: isDateStr(c.checked) ? c.checked : '' });
+      consIndex = indexItems(CONS.items);
+      renderConsContent();
+    }).catch(function (err) {
+      // An older sheet script answers "Unknown action": keep the lists the board came with. Network trouble: try again later.
+      if (!err || err.code !== 'network') consState.loaded = true;
+    }).then(function () {
+      consState.loading = false;
     });
-    const when = isDateStr(CONS.checked) ? 'Checked ' + dom(CONS.checked) + ' ' + MON_LONG[mon(CONS.checked)] + ' ' + CONS.checked.slice(0, 4) : '';
-    $('#cons-sources').innerHTML = [when, sources.length ? 'Sources: ' + sources.join(', ') : ''].filter(Boolean).join('. ') +
-      (when || sources.length ? '.' : '');
   }
 
   $('#consumables').addEventListener('change', function (e) {
@@ -1524,7 +1656,7 @@
     } else if (t.name === 'cons-spec') {
       pickConsumes(consState.cls, t.value, true);
     } else return;
-    $('#cons-list').innerHTML = consListHtml();
+    renderConsContent();
   });
 
   /** Until someone picks a class here themselves, the list follows the character they last signed up with. */
@@ -1536,14 +1668,15 @@
     renderConsumables();
   }
 
-  /** From a raid's card: show that character's list and bring the section into view. */
+  /** From a raid's card or the header: open the section, on that character's list if there is one. */
   function showConsumes(cls, spec) {
     if (cls) pickConsumes(cls, spec, true);
     renderConsumables();
-    const head = $('#cons-title');
+    setConsOpen(true, true);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     $('#consumables').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    head.focus({ preventScroll: true });
+    const target = $('#cons-toggle') || $('#cons-title');
+    if (target) target.focus({ preventScroll: true });
   }
 
   /* ---------------------------------------------------------------- */
@@ -1604,6 +1737,8 @@
     } else if (action === 'consumes') {
       e.preventDefault();
       showConsumes(t.getAttribute('data-class'), t.getAttribute('data-spec'));
+    } else if (action === 'cons-toggle') {
+      setConsOpen(!consState.open, true);
     } else if (action === 'retry') {
       refresh();
     } else if (action === 'reset-demo' && api.reset) {
@@ -1647,6 +1782,7 @@
     }
     render();
     renderConsumables();
+    setConsOpen(location.hash === '#consumables' || store.get('consumes-open', false) === true, false);
     refresh();
 
     // Keep countdowns and locks current, and pick up other people's sign-ups.

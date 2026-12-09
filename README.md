@@ -13,10 +13,10 @@ and, apart from it, who's on the bench, tentative or can't make it. People sign 
 dragging names around in the Google Sheet, and can move a raid, change its time or swap it for the
 other raid from there too. The board follows within a minute.
 
-Below the raids, **Raid consumables** lists what each class and spec brings: flask, elixirs, food,
-weapon buffs, potions and the rest, with the items that are new in WoW Forever marked. It opens on
-the character you last signed up with, and each raid's card links to it ("What to bring as a
-Restoration Shaman").
+Below the raids, **Raid consumables** folds out to show what each class and spec brings: flask,
+elixirs, Jujus, food, weapon buffs, potions and the rest, with the items that are new in WoW Forever
+marked. It opens on the character you last signed up with, and each raid's card links to it ("What
+to bring as a Restoration Shaman"). Officers keep the lists in the Google Sheet.
 
 - **The site** (`index.html`, `styles.css`, `app.js`, `config.js`, `consumables.js`, `fonts/`, `img/`) runs on GitHub Pages.
 - **The sign-ups** live in a Google Sheet you own. A small script (`apps-script/Code.gs`) inside the
@@ -38,7 +38,8 @@ sign-ups that are saved only in your own browser.
 4. In the toolbar, pick the function **setup** and press **Run**.
    Google asks for permission the first time: **Review permissions** → choose your account →
    **Advanced** → **Go to … (unsafe)** → **Allow**. ("Unsafe" only means Google hasn't reviewed
-   your own script.) This creates the **Roster**, **Signups**, **Schedule** and **Archive** tabs.
+   your own script.) This creates the **Roster**, **Signups**, **Schedule**, **Consumables**,
+   **Consumable items** and **Archive** tabs.
 5. Click **Deploy → New deployment**. Click the gear next to "Select type" and choose **Web app**.
    - Execute as: **Me**
    - Who has access: **Anyone**
@@ -68,6 +69,8 @@ starts with `{"ok":true`.
 | **Roster** | Arranging the raids. Every raid of this week and next, in columns: **Tanks**, **Healers**, **Melee DPS**, **Ranged DPS**, then **Bench**, **Tentative** and **Can't make it**. Drag names between columns to move people (see below). |
 | **Signups** | The data, one row per character per raid. Fix, edit or delete rows here. Technical columns (ID, timestamps, device) are hidden, Class, Role and Status have dropdowns, and the header has a filter. |
 | **Schedule** | One row per raid, this week and next: move a raid, change its time, swap it for the other raid, add a message (see below). |
+| **Consumables** | What each class and spec brings to raids: a block per class, a column per spec (see below). |
+| **Consumable items** | Every item once, with what it does, its type and a tick for new in Forever. |
 | **Archive** | Past weeks. Every Monday, last week's sign-ups move here on their own, so Signups stays short. |
 | **Dungeon archive** | Only in a Sheet that ran the dungeon nights before: those sign-ups, kept as they were. |
 
@@ -128,23 +131,51 @@ In **Schedule**, every raid of this week and next already has a row:
 hand** there too: Night (the raid's regular night, as in the Schedule's Run column), Character,
 Class, Spec, Role and Status. Nobody can edit a row added by hand from the board, only from the Sheet.
 
-### Raid consumables
+### Raid consumables: the Consumables and Consumable items tabs
 
-The lists live in `consumables.js`, so anyone with access to the repo can update them; no sheet
-script involved.
+**Consumables** has a block for each class, with its specs side by side:
 
-- **`items`** names every consumable once: `["Name", "what it does"]`, plus `"new"` to mark it as
-  new in Forever.
-- **`specs`** says what each spec brings, keyed like `"shaman:Restoration"` (class and spec exactly
-  as in `config.js`). Each group (`flask`, `elixirs`, `food`, `weapon`, `ammo`, `potions`, `also`)
-  is a list of picks; `["tea", "tuber"]` in brackets means "one of these". `note` adds a tip.
-- **`rules`** and **`newInForever`** fill the two boxes beside the list, and `checked` is the date
-  shown under it.
+| Shaman | Elemental | Enhancement | Restoration |
+|---|---|---|---|
+| **Flask** | Flask of Supreme Power | Flask of Supreme Power or Flask of the Titans | Flask of Distilled Wisdom |
+| **Elixirs** | Elixir of Nature Power | Elixir of the Grizzly or Elixir of the Mongoose | Greater Cleric’s Elixir |
+|  | Greater Arcane Elixir |  | Greater Mageblood Elixir |
+| **Jujus** |  | Juju Power |  |
+| … |  |  |  |
+| **Tip** |  | The stone goes on next to Windfury Weapon. … | Have Sage’s Tea before every boss. … |
 
-The lists were checked on 9 December 2026 against ConquestCapped's WoW Forever spec guides, with
-the Warcraft Wiki and Metaforge for what's new in Forever. Guides still disagree on how big the
-Natural flasks' bonuses are, so the board says what each one gives without numbers. Once the
-guild knows which bosses use which magic, adding the right protection potions is a quick edit.
+- **One item per cell.** Write `Item A or Item B` when either will do; the board shows them side by
+  side with "or" between.
+- **A row without a group name belongs to the group above.** Every group ends with an empty row to
+  type into; for more, insert a row inside the group.
+- **To take an item off,** clear its cell. To add a tip, type it in the spec's **Tip** row.
+- The groups are **Flask**, **Elixirs**, **Jujus**, **Food**, **Weapon**, **Ammo**, **Potions**,
+  **Also bring** and **Tip**. Keep the class and spec names as they are: the board matches them
+  with `config.js`.
+- Names take the spelling of the items tab as you type them ("flask of the titans" becomes "Flask of
+  the Titans"), and a note in the corner points out a name the items tab doesn't have.
+- **Checked** at the top is the date the lists were last checked against the guides. The board
+  shows it under the lists.
+
+**Consumable items** has every item once: **Item**, **What it does** (shown under the name on the
+board), **Type** and a **New in Forever** tick box, which puts a "New" tag on the item and lists it
+under New in Forever beside the lists. To add an item, add a row here, then type its name in
+Consumables. Renaming an item here renames it in Consumables too.
+
+The board loads both tabs when it opens. **Tidy up the tabs** recolours them after you've inserted
+or moved rows, and never moves anything.
+
+`consumables.js` holds the lists a new Sheet starts with. The board also shows them in demo mode,
+while the Sheet loads, and when the Sheet runs a script from before the Consumables tabs. Its
+`rules` and `jujus` fill the boxes beside the lists. To start a tab over with these lists, delete
+it and run **Tidy up the tabs**.
+
+The lists were checked on 9 December 2026 against ConquestCapped's WoW Forever spec guides, Icy
+Veins' Forever guides and Wowhead for the Jujus, and the Warcraft Wiki and Metaforge for what's new
+in Forever. Guides still disagree on how big the Natural flasks' bonuses are, so the board says what
+each one gives without numbers. Juju Power doesn't stack with Elixir of the Grizzly, nor Juju Might
+with Firewater, so the lists say so. Once the guild knows which bosses use which magic, Juju Ember,
+Juju Chill and the right protection potions are quick to add.
 
 ### How the board behaves
 
@@ -173,14 +204,15 @@ guild knows which bosses use which magic, adding the right protection potions is
 | Raids: nights, names, sizes and role targets | `apps-script/Code.gs` → `SETTINGS.raids`, and the same list in `config.js` → `raids` (shown before the Sheet answers) |
 | Start time, time zone, Roster title | `apps-script/Code.gs` → `SETTINGS` (and `startTime`, `timeZone` in `config.js`) |
 | Classes, specs, colours | `config.js` → `classes` |
-| Raid consumables | `consumables.js` (see **Raid consumables** above) |
+| Raid consumables | The **Consumables** and **Consumable items** tabs (see above). `consumables.js` only sets what a new Sheet starts with. |
 | Background art | `img/abyss-wide.webp` for landscape screens and `img/abyss-tall.webp` for phones (a crop centred on the giant). Replace them with files of the same names, or change the paths in `styles.css` (`body::before`). |
 | Colours | `styles.css` → `:root`: the glass, the arcane blue for everything you can press, ember for notices and late, mint for "you're in", and a colour per status |
 
 **Updating the script.** When `Code.gs` changes, in Apps Script:
 1. Replace the code with the new `Code.gs` and save.
 2. Run **setup** once: in the editor, or in the Sheet with **Sign-up board → Tidy up the tabs**.
-   It restyles the tabs and builds the Roster; your sign-ups stay as they are.
+   It restyles the tabs and builds the Roster; your sign-ups stay as they are. It also adds any tab
+   the Sheet doesn't have yet, such as **Consumables** and **Consumable items**.
    Coming from the dungeon version, it also moves the Sheet over to raids: the dungeon sign-ups and
    the old Archive go to a **Dungeon archive** tab, Signups gets its Status column, the Schedule
    starts over with the raid nights, and the Roster replaces the Overview. (Reopening the Sheet, or
