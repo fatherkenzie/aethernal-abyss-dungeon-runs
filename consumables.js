@@ -146,6 +146,7 @@ window.BOARD_CONSUMABLES = {
     ["Goblin Sapper Charge", "Engineers: damage on packs, and some to you", "Other"],
     ["Dense Dynamite", "Engineers: damage on packs", "Other"],
     ["EZ-Thro Thorium Grenade", "Engineers: threat on packs", "Other", "new"],
+    ["Ez-Thro Dynamite II", "Fire damage on packs; anyone can throw it", "Other"],
     ["Flash Powder", "For Vanish, unless you have Reagent Economy", "Other"],
     ["Heavy Runecloth Bandage", "Between pulls", "Other"],
     ["Mana Ruby", "Conjure one before each boss", "Other"],
@@ -162,7 +163,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
     "druid:Feral (Bear)": {
       flask: [["Flask of the Titans", "Flask of Chromatic Resistance"]],
@@ -171,7 +172,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Dirge’s Kickin’ Chimaerok Chops", "Plated Armorfish"]],
       weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: ["Greater Stoneshield Potion", "Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Plated Armorfish is for when you have no Stamina food. The grenade works in Bear Form."
     },
     "druid:Feral (Cat)": {
@@ -181,7 +182,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Swiftstrike Steak", "Steaming Stag Steak", "Poached Sunscale Salmon"]],
       weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: [["Mighty Rage Potion", "Major Frenzy Potion"], "Major Mana Potion"],
-      also: ["Thistle Tea", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: ["Thistle Tea", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "New in Forever: cats can drink potions and elixirs and use Thistle Tea without leaving Cat Form."
     },
     "druid:Restoration": {
@@ -190,7 +191,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Runn Tum Tuber Surprise"]],
       weapon: [["Lesser Mana Oil", "Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
 
     "hunter:Beast Mastery": {
@@ -199,7 +200,7 @@ window.BOARD_CONSUMABLES = {
       food: ["Grilled Squid"],
       ammo: [["Swiftstrike Shot", "Swiftfeather Arrows", "Doomshot"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Your pet copies your food buff. Drink Major Frenzy Potion with Bestial Wrath."
     },
     "hunter:Marksmanship": {
@@ -208,7 +209,7 @@ window.BOARD_CONSUMABLES = {
       food: ["Grilled Squid"],
       ammo: [["Swiftstrike Shot", "Swiftfeather Arrows", "Doomshot"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Drink Major Frenzy Potion with Rapid Fire."
     },
     "hunter:Survival": {
@@ -219,7 +220,7 @@ window.BOARD_CONSUMABLES = {
       weapon: ["Dense Sharpening Stone"],
       ammo: [["Thorium Headed Arrows", "Thorium Shells"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Survival fights in melee in Forever, so the stone and Natural Precision are for your melee weapon."
     },
 
@@ -229,7 +230,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Soaring Pamplona"]],
       weapon: [["Wizard Oil", "Scroll of Imbue Precision"]],
       potions: ["Major Mana Potion", "Major Spellblasting Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Soaring Pamplona is for long fights where you run out of mana."
     },
     "mage:Fire": {
@@ -238,7 +239,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: [["Wizard Oil", "Scroll of Imbue Greater Flame"]],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
     "mage:Frost": {
       flask: ["Flask of Supreme Power"],
@@ -246,7 +247,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Soaring Pamplona"]],
       weapon: [["Wizard Oil", "Scroll of Imbue Greater Frost"]],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
 
     "paladin:Holy": {
@@ -255,7 +256,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Soaring Pamplona"]],
       weapon: [["Lesser Mana Oil", "Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Drink Major Mender’s Potion in a burn phase."
     },
     "paladin:Protection": {
@@ -265,7 +266,7 @@ window.BOARD_CONSUMABLES = {
       food: ["Baked Salmon", "Dragonbreath Chili (Optional)"],
       weapon: ["Wizard Oil"],
       potions: ["Greater Stoneshield Potion", "Major Mana Potion", "Free Action Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Rumsey Rum Black Label", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], "Rumsey Rum Black Label", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Use Flask of Supreme Power on fights where threat is the problem."
     },
     "paladin:Retribution": {
@@ -275,7 +276,7 @@ window.BOARD_CONSUMABLES = {
       food: ["Dragonbreath Chili (Optional)"],
       weapon: ["Wizard Oil"],
       potions: [["Major Frenzy Potion", "Major Spellblasting Potion"], "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
 
     "priest:Discipline": {
@@ -284,7 +285,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Soaring Pamplona"]],
       weapon: [["Lesser Mana Oil", "Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
     "priest:Holy": {
       flask: ["Flask of Distilled Wisdom"],
@@ -292,7 +293,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Soaring Pamplona"]],
       weapon: [["Lesser Mana Oil", "Wizard Oil"]],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], "Kreeg’s Stout Beatdown", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], "Kreeg’s Stout Beatdown", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Wizard Oil is for short fights."
     },
     "priest:Shadow": {
@@ -301,7 +302,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
 
     "rogue:Assassination": {
@@ -311,7 +312,7 @@ window.BOARD_CONSUMABLES = {
       food: ["Grilled Squid"],
       weapon: ["Dense Sharpening Stone"],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Major Healing Potion", "Limited Invulnerability Potion", "Free Action Potion"],
-      also: ["Heavy Runecloth Bandage", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: ["Heavy Runecloth Bandage", ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "In Forever a poison and a stone can share a weapon, so use both."
     },
     "rogue:Combat": {
@@ -321,7 +322,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Grilled Squid", "Smoked Desert Dumplings"]],
       weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Put a poison and a stone on both weapons: in Forever they stack. Natural Accuracy’s hit means you need less hit on your gear."
     },
     "rogue:Subtlety": {
@@ -331,7 +332,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Grilled Squid", "Smoked Desert Dumplings"]],
       weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Major Frenzy Potion", "Thistle Tea", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Put a poison and a stone on both weapons: in Forever they stack."
     },
 
@@ -341,7 +342,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]]
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"]
     },
     "shaman:Enhancement": {
       flask: [["Flask of Supreme Power", "Flask of the Titans"]],
@@ -350,7 +351,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Smoked Desert Dumplings", "Mightfish Steak"]],
       weapon: [["Dense Weightstone", "Dense Sharpening Stone"]],
       potions: ["Major Frenzy Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "The stone goes on next to Windfury Weapon. Take Flask of the Titans on new bosses where staying alive matters more."
     },
     "shaman:Restoration": {
@@ -359,7 +360,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Sage’s Tea", "Runn Tum Tuber Surprise"]],
       weapon: ["Lesser Mana Oil"],
       potions: ["Major Mana Potion", "Major Mender’s Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Have Sage’s Tea before every boss. Save Major Mender’s Potion for short fights with heavy damage."
     },
 
@@ -369,7 +370,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Nightfin Soup"]],
       weapon: ["Major Spellstone", "Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "The oil goes on top of your spellstone."
     },
     "warlock:Demonology": {
@@ -378,7 +379,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Lobster Stew"]],
       weapon: [["Major Spellstone", "Major Firestone"], "Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Spellstone for a Shadow build, Firestone for Fire. The oil goes on top."
     },
     "warlock:Destruction": {
@@ -387,7 +388,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Baked Salmon", "Lobster Stew"]],
       weapon: [["Major Firestone", "Major Spellstone"], "Wizard Oil"],
       potions: ["Major Spellblasting Potion", "Major Mana Potion"],
-      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"]],
+      also: [["Dark Rune", "Demonic Rune"], ["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)"],
       note: "Firestone first, Spellstone if you have none. The oil goes on top."
     },
 
@@ -398,7 +399,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Smoked Desert Dumplings", "Bear Bruscitti", "Steaming Stag Steak"]],
       weapon: ["Dense Sharpening Stone"],
       potions: ["Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Rumsey Rum Black Label (Optional)"],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)", "Rumsey Rum Black Label (Optional)"],
       note: "Flask of the Titans is the pick for bosses where you take a lot of damage."
     },
     "warrior:Fury": {
@@ -408,7 +409,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Smoked Desert Dumplings", "Bear Bruscitti", "Steaming Stag Steak"]],
       weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Rumsey Rum Black Label (Optional)"],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)", "Rumsey Rum Black Label (Optional)"],
       note: "Bring two stones, one for each weapon."
     },
     "warrior:Protection": {
@@ -418,7 +419,7 @@ window.BOARD_CONSUMABLES = {
       food: [["Stamina", "Strength +20"]],
       weapon: [["Dense Sharpening Stone", "Dense Weightstone"]],
       potions: ["Greater Stoneshield Potion", "Mighty Rage Potion", "Major Healing Potion", "Free Action Potion"],
-      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Rumsey Rum Black Label"],
+      also: [["Goblin Sapper Charge", "Dense Dynamite", "EZ-Thro Thorium Grenade"], "Ez-Thro Dynamite II (Optional)", "Rumsey Rum Black Label"],
       note: "Natural Precision is the pick when you can’t get Flask of the Titans."
     }
   }
