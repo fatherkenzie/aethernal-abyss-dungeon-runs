@@ -2386,6 +2386,8 @@ const CONSUMABLES_SEED = {
     ['Dense Weightstone', '+8 damage, for maces and staves', 'Weapon'],
     ['Brilliant Wizard Oil', '+36 spell damage and healing, +1% spell crit', 'Weapon'],
     ['Brilliant Mana Oil', '15 mana every 5 sec, +30 healing', 'Weapon'],
+    ['Wizard Oil', '+24 spell damage and healing', 'Weapon'],
+    ['Lesser Mana Oil', '10 mana every 5 sec, +20 healing', 'Weapon'],
     ['Instant Poison VI', 'On the main hand', 'Weapon'],
     ['Deadly Poison V', 'On the off hand', 'Weapon'],
     ['Major Spellstone', '+21 Shadow damage, +2% spell haste', 'Weapon'],
@@ -2429,7 +2431,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Greater Arcane Elixir', 'Elixir of Nature Power', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
       food: [['Baked Salmon', 'Nightfin Soup']],
-      weapon: ['Brilliant Wizard Oil'],
+      weapon: ['Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2457,8 +2459,8 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Distilled Wisdom'],
       elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', ['Elixir of Sages', 'Elixir of the Owl']],
       food: [['Sage’s Tea', 'Runn Tum Tuber Surprise']],
-      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
-      potions: ['Major Mana Potion', 'Major Rejuvenation Potion', 'Major Mender’s Potion'],
+      weapon: [['Lesser Mana Oil', 'Wizard Oil']],
+      potions: ['Major Mana Potion', 'Major Mender’s Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
     'hunter:Beast Mastery': {
@@ -2484,7 +2486,7 @@ const CONSUMABLES_SEED = {
       elixirs: ['Elixir of the Mongoose', 'Elixir of Fortitude (Optional)'],
       jujus: [['Juju Might', 'Winterfall Firewater']],
       food: ['Grilled Squid'],
-      weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
+      weapon: ['Dense Sharpening Stone'],
       ammo: [['Thorium Headed Arrows', 'Thorium Shells']],
       potions: ['Major Frenzy Potion', 'Major Mana Potion'],
       also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
@@ -2494,7 +2496,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
       food: [['Baked Salmon', 'Soaring Pamplona']],
-      weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Precision']],
+      weapon: [['Wizard Oil', 'Scroll of Imbue Precision']],
       potions: ['Major Mana Potion', 'Major Spellblasting Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Soaring Pamplona is for long fights where you run out of mana.'
@@ -2503,7 +2505,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
       food: [['Baked Salmon', 'Nightfin Soup']],
-      weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Greater Flame']],
+      weapon: [['Wizard Oil', 'Scroll of Imbue Greater Flame']],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2511,7 +2513,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
       food: [['Baked Salmon', 'Soaring Pamplona']],
-      weapon: [['Brilliant Wizard Oil', 'Scroll of Imbue Greater Frost']],
+      weapon: [['Wizard Oil', 'Scroll of Imbue Greater Frost']],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2519,7 +2521,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Distilled Wisdom'],
       elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir'],
       food: [['Sage’s Tea', 'Soaring Pamplona']],
-      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      weapon: [['Lesser Mana Oil', 'Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Drink Major Mender’s Potion in a burn phase.'
@@ -2529,7 +2531,7 @@ const CONSUMABLES_SEED = {
       elixirs: ['Greater Arcane Elixir', 'Elixir of the Phalanx', 'Elixir of the Mongoose'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: ['Baked Salmon', 'Dragonbreath Chili (Optional)'],
-      weapon: ['Brilliant Wizard Oil'],
+      weapon: ['Wizard Oil'],
       potions: ['Greater Stoneshield Potion', 'Major Mana Potion', 'Free Action Potion'],
       also: [['Dark Rune', 'Demonic Rune'], 'Rumsey Rum Black Label', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Use Flask of Supreme Power on fights where threat is the problem.'
@@ -2539,7 +2541,7 @@ const CONSUMABLES_SEED = {
       elixirs: [['Elixir of the Grizzly', 'Elixir of the Mongoose'], 'Greater Arcane Elixir'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: ['Dragonbreath Chili (Optional)'],
-      weapon: ['Brilliant Wizard Oil'],
+      weapon: ['Wizard Oil'],
       potions: [['Major Frenzy Potion', 'Major Spellblasting Potion'], 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2547,7 +2549,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Distilled Wisdom'],
       elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', 'Elixir of the Sages'],
       food: [['Sage’s Tea', 'Soaring Pamplona']],
-      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      weapon: [['Lesser Mana Oil', 'Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2555,16 +2557,16 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Distilled Wisdom'],
       elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', 'Elixir of the Sages'],
       food: [['Sage’s Tea', 'Soaring Pamplona']],
-      weapon: [['Brilliant Mana Oil', 'Brilliant Wizard Oil']],
+      weapon: [['Lesser Mana Oil', 'Wizard Oil']],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
       also: [['Dark Rune', 'Demonic Rune'], 'Kreeg’s Stout Beatdown', ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
-      note: 'Brilliant Wizard Oil is for short fights.'
+      note: 'Wizard Oil is for short fights.'
     },
     'priest:Shadow': {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Elixir of Shadow Power', 'Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
       food: [['Baked Salmon', 'Nightfin Soup']],
-      weapon: ['Brilliant Wizard Oil'],
+      weapon: ['Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2593,7 +2595,7 @@ const CONSUMABLES_SEED = {
       elixirs: ['Elixir of the Mongoose', 'R.O.I.D.S.'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Grilled Squid', 'Smoked Desert Dumplings']],
-      weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone', 'Dense Weightstone']],
+      weapon: [['Dense Sharpening Stone', 'Dense Weightstone']],
       potions: ['Major Frenzy Potion', 'Thistle Tea', 'Free Action Potion'],
       also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Put a poison and a stone on both weapons: in Forever they stack.'
@@ -2602,7 +2604,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Elixir of Nature Power', 'Greater Arcane Elixir', 'Elixir of the Owl', 'Greater Mageblood Elixir'],
       food: [['Baked Salmon', 'Nightfin Soup']],
-      weapon: ['Brilliant Wizard Oil'],
+      weapon: ['Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']]
     },
@@ -2620,7 +2622,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Distilled Wisdom'],
       elixirs: ['Greater Cleric’s Elixir', 'Greater Mageblood Elixir', ['Elixir of the Owl', 'Elixir of Sages']],
       food: [['Sage’s Tea', 'Runn Tum Tuber Surprise']],
-      weapon: ['Brilliant Mana Oil'],
+      weapon: ['Lesser Mana Oil'],
       potions: ['Major Mana Potion', 'Major Mender’s Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Have Sage’s Tea before every boss. Save Major Mender’s Potion for short fights with heavy damage.'
@@ -2629,7 +2631,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Elixir of Shadow Power', 'Greater Arcane Elixir', 'Elixir of the Owl'],
       food: [['Baked Salmon', 'Nightfin Soup']],
-      weapon: ['Major Spellstone', 'Brilliant Wizard Oil'],
+      weapon: ['Major Spellstone', 'Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'The oil goes on top of your spellstone.'
@@ -2638,7 +2640,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Elixir of Shadow Power'],
       food: [['Baked Salmon', 'Lobster Stew']],
-      weapon: [['Major Spellstone', 'Major Firestone'], 'Brilliant Wizard Oil'],
+      weapon: [['Major Spellstone', 'Major Firestone'], 'Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Spellstone for a Shadow build, Firestone for Fire. The oil goes on top.'
@@ -2647,7 +2649,7 @@ const CONSUMABLES_SEED = {
       flask: ['Flask of Supreme Power'],
       elixirs: ['Greater Arcane Elixir', 'Elixir of the Owl', 'Elixir of Shadow Power'],
       food: [['Baked Salmon', 'Lobster Stew']],
-      weapon: [['Major Firestone', 'Major Spellstone'], 'Brilliant Wizard Oil'],
+      weapon: [['Major Firestone', 'Major Spellstone'], 'Wizard Oil'],
       potions: ['Major Spellblasting Potion', 'Major Mana Potion'],
       also: [['Dark Rune', 'Demonic Rune'], ['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade']],
       note: 'Firestone first, Spellstone if you have none. The oil goes on top.'
@@ -2657,7 +2659,7 @@ const CONSUMABLES_SEED = {
       elixirs: ['Elixir of Fortitude (Optional)', 'Elixir of the Mongoose'],
       jujus: ['Juju Power', ['Juju Might', 'Winterfall Firewater']],
       food: [['Smoked Desert Dumplings', 'Bear Bruscitti', 'Steaming Stag Steak']],
-      weapon: [['Elemental Sharpening Stone', 'Dense Sharpening Stone']],
+      weapon: ['Dense Sharpening Stone'],
       potions: ['Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
       also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade'], 'Rumsey Rum Black Label (Optional)'],
       note: 'Flask of the Titans is the pick for bosses where you take a lot of damage.'
@@ -2667,7 +2669,7 @@ const CONSUMABLES_SEED = {
       elixirs: ['Elixir of Fortitude (Optional)', 'Elixir of the Mongoose'],
       jujus: ['Juju Power', ['Juju Might', 'Distilled Firewater', 'Winterfall Firewater']],
       food: [['Smoked Desert Dumplings', 'Bear Bruscitti', 'Steaming Stag Steak']],
-      weapon: ['Elemental Sharpening Stone'],
+      weapon: [['Dense Sharpening Stone', 'Dense Weightstone']],
       potions: ['Mighty Rage Potion', 'Major Healing Potion', 'Free Action Potion'],
       also: [['Goblin Sapper Charge', 'Dense Dynamite', 'EZ-Thro Thorium Grenade'], 'Rumsey Rum Black Label (Optional)'],
       note: 'Bring two stones, one for each weapon.'
